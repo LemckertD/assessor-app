@@ -1,0 +1,54 @@
+
+/* Assessment screens extend the original Marshalling Logbook themes. */
+nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.assessor-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.assessor-row h2{margin-bottom:8px;min-width:0;overflow-wrap:anywhere}
+.assessor-chevron{margin-left:auto;font-size:26px}
+.assessor-pill{display:inline-flex;align-items:center;justify-content:center;flex:none!important;white-space:nowrap;border:1px solid currentColor;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:650}
+.assessor-pill.passed{color:#74d7a1;background:#153b2a}
+.assessor-pill.pending{color:#f5ce60;background:#3a3120}
+.assessor-pill.failed{color:#ff8989;background:#432326}
+.assessor-score{display:flex;align-items:baseline;gap:4px;margin:6px 0 10px}
+.assessor-score strong{font-size:36px;color:var(--amh-brand-accent,#ffd229);font-variant-numeric:tabular-nums}
+.assessor-score span{color:var(--amh-a8bdce,#a8bdce);font-size:14px}
+.progressbar{height:8px;background:var(--amh-385064,#385064);border-radius:8px;overflow:hidden}
+.progressbar i{display:block;height:100%;background:var(--amh-brand-accent,#ffd229);border-radius:8px}
+.assessor-marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 14px}
+.assessor-marks .mark{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;gap:4px;min-width:0;padding:6px 2px;background:var(--amh-102131,#102131);font-size:clamp(10px,2.7vw,13px);line-height:1.2}
+.mark b{font-size:22px}
+.mark-1{color:#ff9898}.mark-2{color:#f5ce60}.mark-3{color:#81dba9}
+.mark-1[aria-pressed=true]{background:#5b2227;border:2px solid #ff9898}
+.mark-2[aria-pressed=true]{background:#4b3b1a;border:2px solid #f5ce60}
+.mark-3[aria-pressed=true]{background:#19452e;border:2px solid #81dba9}
+.mark:disabled{opacity:.85;cursor:default}
+.assessor-system{background:var(--amh-102131,#102131);border:1px solid var(--amh-39516c,#39516c);padding:12px;border-radius:12px;margin:8px 0}
+.assessor-system strong{display:block;font-size:18px;margin:4px 0}
+.assessor-system p{margin:5px 0}
+.assessor-feedback{white-space:pre-wrap;overflow-wrap:anywhere}
+.assessor-error{color:#ff9898;font-size:14px}
+.assessor-back{font-size:13px;padding:7px 10px;margin-bottom:12px}
+.criteria{padding:9px 0;line-height:1.5}
+.criteria summary{cursor:pointer;font-weight:650;color:var(--amh-brand-accent,#ffd229)}
+.criteria li{margin:8px 0}
+.case-row{text-align:left}
+.case-row>span:first-of-type{overflow-wrap:anywhere}
+.case-row .assessor-pill{font-size:11px}
+#view input,#view textarea,#view select{min-width:0}
+#view textarea{resize:vertical}
+#view .quick>label{min-width:0}
+#view .customhero .bannertext strong{display:block;font-size:23px;font-style:italic}
+#printArea{display:none}
+@media(max-width:420px){.assessor-pill{font-size:11px;padding:4px 6px}.case-row{gap:7px;padding:9px}.case-row svg{width:20px}.case-row small{font-size:10px}}
+@media print{
+ body{background:white!important;color:black!important;font:11pt Arial,sans-serif}
+ body>header,body>main,body>nav,#amhUpdateBanner{display:none!important}
+ #printArea{display:block!important;position:static;color:black}
+ #printArea section{background:white!important;border:0;box-shadow:none;padding:0;margin:0;break-after:page}
+ #printArea section:last-child{break-after:auto}
+ #printArea h1{font-size:20pt;color:black}
+ #printArea table{border-collapse:collapse;width:100%;margin:12px 0;font-size:9pt;table-layout:auto}
+ #printArea td,#printArea th{border:1px solid #999;padding:5px;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}
+ #printArea th{background:#eee!important}
+ #printArea tr{break-inside:avoid}
+ #printArea p{white-space:pre-wrap;overflow-wrap:anywhere}
+}

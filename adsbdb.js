@@ -100,6 +100,7 @@ const onlineAircraft = (() => {
     hint(f, 'ADSBDB / PlaneBase'+(source==='cache'?' · lokaal opgeslagen':' · online')+
       (filled.length?' · '+filled.join(' · '):' · handmatige invoer behouden')+
       ((missing(f.elements.airline)||missing(f.elements.type))?' · ontbrekende gegevens zelf invullen.':''));
+    if(filled.length)f.dispatchEvent(new Event('assessor-aircraft-filled',{bubbles:true}));
   }
   function manual(e) {
     const f=e.target.form;
