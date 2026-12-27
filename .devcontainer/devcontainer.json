@@ -1,0 +1,15 @@
+{
+  "name": "Assessor App – private mobiele test",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "Assessor App (privé)",
+      "onAutoForward": "notify",
+      "requireLocalPort": true
+    }
+  },
+  "postStartCommand": "bash .devcontainer/start-preview.sh"
+}
