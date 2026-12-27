@@ -1,0 +1,8 @@
+*.zip
+*backup*.json
+*.pdf
+*.csv
+.env
+.env.*
+node_modules/
+.DS_Store
