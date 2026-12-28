@@ -136,3 +136,6 @@ nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 .exam-tabs .exam-tab[aria-pressed=true] .exam-draft-dot{background:#101827}
 #view button[data-module="overview"]{background:#354456;color:#f2f5fa;border:1px solid #aeb9c7;font-weight:650}
 #examSignatures[hidden]{display:none!important}
+
+/* Not yet assessed; separate from pending/in-progress and the score palette. */
+.assessor-pill.outstanding{color:#ff9898;background:#432326;border-color:#ff9898}
