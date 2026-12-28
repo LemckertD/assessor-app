@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.18',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.19',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const MIN_MARSH_DOCKINGS=2,MAX_MARSH_DOCKINGS=100;
 const dockingLabel=i=>'Docking '+(Number(i)+1)+(Number(i)>=MIN_MARSH_DOCKINGS?' (optioneel)':'');
@@ -152,8 +152,8 @@ function examTabs(c){
  const extra=c.marsh.slice(MIN_MARSH_DOCKINGS).filter(x=>x?.score>0).length;
  const tabs=[['general','Algemeen',g,c.general.length],['marsh','Marshalling',m,MIN_MARSH_DOCKINGS],['vdgs','VDGS',v,SYSTEMS.length]];
  return '<div class="exam-tabs" role="group" aria-label="Examenonderdelen">'+tabs.map(([kind,label,n,total])=>{
- const draft=kind!=='general'&&draftFor(c,kind),detail=kind==='marsh'&&extra?' · +'+extra:'';
- return '<button type="button" class="exam-tab" data-module="'+kind+'" aria-pressed="'+(active===kind)+'" aria-label="'+label+', '+n+' van '+total+' verplicht beoordeeld'+(detail?', '+extra+' extra':'')+(draft?', concept bewaard':'')+'"><strong>'+label+'</strong><span>'+n+'/'+total+detail+(draft?' <i class="exam-draft-dot" aria-hidden="true"></i>':'')+'</span></button>';
+ const draft=kind!=='general'&&draftFor(c,kind),detail=kind==='marsh'&&extra?' · +'+extra:'',complete=n===total&&!draft;
+ return '<button type="button" class="exam-tab" data-module="'+kind+'" data-progress="'+(complete?'complete':'outstanding')+'" aria-pressed="'+(active===kind)+'" aria-label="'+label+', '+n+' van '+total+' verplicht beoordeeld'+(detail?', '+extra+' extra':'')+(draft?', concept bewaard':'')+(complete?', volledig ingevuld':', nog niet volledig ingevuld')+'"><strong>'+label+'</strong><span>'+n+'/'+total+detail+' <b aria-hidden="true">'+(complete?'✓':'!')+'</b>'+(draft?' <i class="exam-draft-dot" aria-hidden="true"></i>':'')+'</span></button>';
  }).join('')+'</div>';
 }
 function draftNotice(c,kind){
