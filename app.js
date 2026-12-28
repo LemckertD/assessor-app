@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.21',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.22',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const MIN_MARSH_DOCKINGS=2,MAX_MARSH_DOCKINGS=100;
 const dockingLabel=i=>'Docking '+(Number(i)+1)+(Number(i)>=MIN_MARSH_DOCKINGS?' (optioneel)':'');
@@ -306,6 +306,7 @@ function initBannerEditor(){
 }
 function caseRow(c){const r=scores(c);return `<button class="recentrow case-row" data-open="${esc(c.id)}">${navIcon('Historie')}<span><b>${esc(c.candidate||'Naam nog niet ingevuld')}</b><small>${esc(c.date)} · ${r.marsh.count+r.vdgs.count}/11</small></span><span class="assessor-pill ${c.finalizedAt?(r.pass?'passed':'failed'):'pending'}">${overall(c)}</span></button>`}
 function home(){return `${banner()}<div class="homewelcome"><div class="welcometext"><strong>${db.settings.assessor?'Welkom, '+esc(db.settings.assessor):'Welkom assessor'}</strong></div></div><button class="primary quickbanner" data-new>${paddles()}<strong>Start Examen</strong><span class="assessor-chevron">›</span></button><section><h2>Recente profchecks</h2>${[...db.cases].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5).map(caseRow).join('')||'<p class="muted">Nog geen profchecks.</p>'}${db.cases.length?'<button class="wide" data-page="Exams">Alle examens bekijken</button>':''}</section>`}
+const NOTAM_INFO_URL='https://notaminfo.com/latest?country=Netherlands#:~:text=Marshaller';
 let notamText='';
 function notamMatches(raw){
  const text=raw.trim();if(!text)return {blocks:[],recognized:false};
@@ -324,7 +325,7 @@ function notamResult(raw){
  return '<p class="muted">'+label+'</p>'+blocks.map(b=>'<pre class="notam-raw">'+esc(b).replace(/\bmarshallers?\b/gi,m=>'<mark>'+m+'</mark>')+'</pre>').join('');
 }
 function notamsPage(){
- return '<section><h2>NOTAMS · EHAM</h2><p class="muted">Zoekwoord: MARSHALLER</p><a class="notam-link primary" href="https://www.notamet.com/notams/EHAM?q=MARSHALLER" target="_blank" rel="noopener noreferrer">Actieve NOTAMs bekijken ↗</a><a class="notam-link" href="https://www.notamet.com/notams/EHAM?q=MARSHALLER&amp;scope=all" target="_blank" rel="noopener noreferrer">Ook toekomstige NOTAMs ↗</a><p class="muted">Externe weergave via NOTAMET (FAA-data), geen officiële briefing. Controleer actualiteit, geldigheid en volledige informatie bij LVNL.</p><a class="notam-link" href="https://www.homebriefing.nl" target="_blank" rel="noopener noreferrer">Officiële LVNL Homebriefing ↗</a></section><section><h2>Eigen briefing filteren</h2><p class="muted">Plak de EHAM-briefing. De app zoekt lokaal naar MARSHALLER en MARSHALLERS; er vindt geen automatische controle van geldigheid plaats.</p><label for="notamText">NOTAM-tekst</label><textarea id="notamText" rows="6" placeholder="Plak hier de briefing…">'+esc(notamText)+'</textarea><div id="notamResult" aria-live="polite">'+notamResult(notamText)+'</div></section>';
+ return '<section><h2>NOTAMS · Nederland</h2><p class="muted">Zoekwoord: MARSHALLER</p><p class="assessor-error">Controleer de datum en geldigheidsperiode van de briefing. NOTAM Info is geen officiële bron en kan verouderd zijn.</p><a class="notam-link primary" href="'+esc(NOTAM_INFO_URL)+'" target="_blank" rel="noopener noreferrer">NOTAM Info · Marshaller ↗</a><p class="muted">In geschikte browsers springt de link naar de eerste treffer; gebruik Zoeken op pagina voor de overige treffers.</p><a class="notam-link" href="https://www.notamet.com/notams/EHAM?q=MARSHALLER" target="_blank" rel="noopener noreferrer">Alternatief: gefilterde EHAM-NOTAMs ↗</a><a class="notam-link" href="https://www.notamet.com/notams/EHAM?q=MARSHALLER&amp;scope=all" target="_blank" rel="noopener noreferrer">Ook toekomstige NOTAMs ↗</a><p class="muted">Externe weergave via NOTAMET (FAA-data), geen officiële briefing. Controleer actualiteit, geldigheid en volledige informatie bij LVNL.</p><a class="notam-link" href="https://www.homebriefing.nl" target="_blank" rel="noopener noreferrer">Officiële LVNL Homebriefing ↗</a></section><section><h2>Eigen briefing filteren</h2><p class="muted">Plak de EHAM-briefing. De app zoekt lokaal naar MARSHALLER en MARSHALLERS; er vindt geen automatische controle van geldigheid plaats.</p><label for="notamText">NOTAM-tekst</label><textarea id="notamText" rows="6" placeholder="Plak hier de briefing…">'+esc(notamText)+'</textarea><div id="notamResult" aria-live="polite">'+notamResult(notamText)+'</div></section>';
 }
 function notamIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M12 11v4 M12 18h.01"/></svg>'}
 function listPage(){return `<button class="assessor-back" data-page="Home">← Start</button><section><h2>Alle examens</h2><label>Zoeken<input id="caseSearch" placeholder="Naam kandidaat, assessor of datum" value="${esc(filter)}"></label><label>Resultaat<select id="resultFilter"><option value="all">Alle examens</option><option value="open" ${resultFilter==='open'?'selected':''}>In behandeling</option><option value="pass" ${resultFilter==='pass'?'selected':''}>Geslaagd</option><option value="fail" ${resultFilter==='fail'?'selected':''}>Gezakt</option></select></label><div id="caseList">${caseList()}</div></section>`}
@@ -367,7 +368,7 @@ function render(){
  else if(page==='Notams')html=notamsPage();else if(page==='Exams')html=listPage();else if(page==='Beheer')html=settings();else if(page==='Banner')html=bannerEditor();else {page='Home';html=home()}
  $('#view').innerHTML=`<p id="storageError" class="assessor-error" ${storageError?'':'hidden'}>${esc(storageError)}</p>${notice?`<p class="toast">${esc(notice)}</p>`:''}${html}`;notice='';if(page==='Beheer')originalPdf.refreshSettings();if(page==='Banner')initBannerEditor();if(page==='Case'&&moduleView==='editor'){const f=$('#parking');if(f)f.dataset.lastLookup=regKey(f.elements.registration.value);paintEditor()}
 }
-function go(p){if(p==='Docking'){openExamPicker();return}if(p==='Banner')bannerDraft={...savedBanner};else if(page==='Banner')bannerDraft=null;page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
+function go(p){if(p==='Docking'){openExamPicker();return}if(p==='Notams'){window.open(NOTAM_INFO_URL,'_blank','noopener,noreferrer')}if(p==='Banner')bannerDraft={...savedBanner};else if(page==='Banner')bannerDraft=null;page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
 function openExamPicker(){
  if(storageBlocked){alert(storageError);return}
  let dialog=$('#examPicker');
