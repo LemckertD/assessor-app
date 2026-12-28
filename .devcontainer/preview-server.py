@@ -8,6 +8,7 @@ ASSETS = {
     "index.html", "manifest.webmanifest", "sw.js", "adsbdb.js", "app.js",
     "assessor-core.js", "docking-icon.svg", "icon-192.png", "icon-512.png",
     "mictronics-data.js", "patch-icon-192.png", "patch-icon-512.png",
+    "assessor-icon-192.png", "assessor-icon-512.png",
     "style-assessor.css", "style-extra.css", "style-final.css", "style.css",
     "update-ui.js", "vdgs-sync.js", "vrs-data.js", "DATABASE-BRON.txt",
 }

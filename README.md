@@ -1,4 +1,4 @@
-# Assessor App v0.2.0
+# Assessor App v0.2.1
 
 Eerste werkende testversie, gebaseerd op de originele Marshalling Logbook v0.9.92 en centrale VDGS-koppeling v0.1.1.
 
