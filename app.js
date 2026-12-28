@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.2',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.3',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const GENERAL=[
 'Luistert pro-actief uit en stelt hierin prioriteiten (OPS1/2, Baan, DTRS, VHF).',
@@ -84,7 +84,93 @@ function heading(c){return `<section><button type="button" class="assessor-back"
 function markButtons(val,attr,disabled=false){return `<div class="assessor-marks" role="group" aria-label="Beoordeling">${[1,2,3].map(n=>`<button type="button" class="mark mark-${n}" ${attr}="${n}" aria-pressed="${n===val}" ${disabled?'disabled':''}><b>${n}</b><span>${SCORE[n]}</span></button>`).join('')}</div>`}
 function scale(){return `<details class="criteria"><summary>Toetsingscriteria / puntentelling</summary><p><b>1 · Onvoldoende</b> — Wel uitgevoerd, maar op een niveau dat niet voldoet aan de standaard.</p><p><b>2 · Voldoende</b> — Uitgevoerd op het niveau dat voldoet aan de standaard.</p><p><b>3 · Goed</b> — Uitgevoerd op een niveau dat hoger is dan de standaard.</p></details>`}
 function movementCard(title,m,kind,slot,locked){return `<section class="assessment-card"><div class="assessor-row"><h2>${esc(title)}</h2>${m?`<span class="assessor-pill ${m.score===1?'failed':m.score===2?'pending':'passed'}">${m.score} · ${SCORE[m.score]}</span>`:'<span class="assessor-pill pending">Openstaand</span>'}</div>${m?`<p><b class="flight-gate">${esc(m.gate)}</b> · ${esc(m.type)} · Stopstreep ${esc(m.stop)}</p>${m.airline||m.registration?`<p class="muted">${esc([m.airline,m.registration].filter(Boolean).join(' · '))}</p>`:''}${m.feedback?`<p class="assessor-feedback">${esc(m.feedback)}</p>`:''}`:'<p class="muted">Nog geen beoordeling opgeslagen.</p>'}${!locked&&(m||kind==='marsh')?`<button class="wide" data-edit-kind="${kind}" data-edit-slot="${esc(slot)}">${m?'Bewerken':'Beoordeling toevoegen'}</button>`:''}</section>`}
-function banner(){return `<div class="customhero" style="height:${defaultBanner.height}px;--shade:${defaultBanner.shade/100};color:${defaultBanner.color}"><img alt="Marshaller en vliegtuig" src="${defaultBanner.image}" style="object-fit:cover;object-position:50% 50%"><div class="bannertext" style="text-align:left;--bannerfont:23px"><strong>${esc(defaultBanner.title)}</strong><small>Assessor App</small></div></div>`}
+const BANNER_STORAGE='assessor-app-banner-v1';
+const bannerDefaults=()=>({image:'',title:defaultBanner.title,subtitle:defaultBanner.subtitle,height:defaultBanner.height,shade:defaultBanner.shade,x:50,y:50,zoom:100,fit:'cover',showText:true});
+function validBanner(raw){
+ const n=bannerDefaults(),o=raw&&typeof raw==='object'?raw:{};
+ for(const k of ['title','subtitle'])if(typeof o[k]==='string')n[k]=o[k].slice(0,100);
+ for(const [k,min,max] of [['height',140,320],['shade',0,80],['x',0,100],['y',0,100],['zoom',100,300]])if(typeof o[k]==='number'&&Number.isFinite(o[k]))n[k]=Math.max(min,Math.min(max,Math.round(o[k])));
+ if(typeof o.image==='string'&&o.image.length<=1500000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(o.image))n.image=o.image;
+ if(o.fit==='contain')n.fit='contain';
+ if(typeof o.showText==='boolean')n.showText=o.showText;
+ return n;
+}
+function loadBanner(){try{return validBanner(JSON.parse(localStorage.getItem(BANNER_STORAGE)||'null'))}catch{return bannerDefaults()}}
+let savedBanner=loadBanner(),bannerDraft=null;
+function banner(b=savedBanner){
+ return `<div class="customhero assessor-banner ${b.showText?'':'banner-no-text'}" style="height:${b.height}px;--shade:${b.shade/100};color:${defaultBanner.color}"><img alt="Bannerafbeelding" draggable="false" src="${esc(b.image||defaultBanner.image)}" style="object-fit:${b.fit};object-position:${b.x}% ${b.y}%;transform:scale(${b.zoom/100});transform-origin:${b.x}% ${b.y}%"><div class="bannertext" style="text-align:left;--bannerfont:23px" ${b.showText?'':'hidden'}><strong>${esc(b.title)}</strong><small>${esc(b.subtitle)}</small></div></div>`;
+}
+function bannerEditor(){
+ const b=bannerDraft||savedBanner;
+ const range=(key,label,min,max,suffix='%',step=1)=>`<label class="banner-range">${label}<output id="bannerVal-${key}">${b[key]}${suffix}</output><input type="range" min="${min}" max="${max}" step="${step}" value="${b[key]}" data-banner-key="${key}" aria-label="${label}"></label>`;
+ return `<button class="assessor-back" data-page="Beheer">‹ Beheer</button><h2>Banner maken</h2><div id="bannerLive">${banner(b)}</div><section id="bannerform"><p class="muted">Sleep de foto in het voorbeeld of gebruik de schuifregelaars.</p><label>Foto kiezen<input type="file" id="bannerFile" accept="image/*"></label><label>Weergave<select data-banner-key="fit"><option value="cover" ${b.fit==='cover'?'selected':''}>Vullen / bijsnijden</option><option value="contain" ${b.fit==='contain'?'selected':''}>Volledige foto</option></select></label>${range('zoom','Zoom',100,300)}${range('x','Horizontale positie',0,100)}${range('y','Verticale positie',0,100)}${range('height','Bannerhoogte',140,320,' px')}${range('shade','Verduistering',0,80)}<label><input type="checkbox" data-banner-key="showText" ${b.showText?'checked':''}> Tekst weergeven</label><label>Hoofdtitel<input maxlength="100" data-banner-key="title" value="${esc(b.title)}"></label><label>Subtitel<input maxlength="100" data-banner-key="subtitle" value="${esc(b.subtitle)}"></label><p id="bannerMessage" class="muted" role="status">Je foto blijft op dit apparaat.</p><button class="primary wide" type="button" id="bannerSave">Banner opslaan</button><button class="wide" type="button" id="bannerReset">Standaardbanner terugzetten</button></section>`;
+}
+function refreshBannerPreview(){
+ const box=$('#bannerLive .assessor-banner'),b=bannerDraft;if(!box||!b)return;
+ const img=box.querySelector('img'),t=box.querySelector('.bannertext'),src=b.image||defaultBanner.image;
+ if(img.getAttribute('src')!==src)img.src=src;
+ box.style.height=b.height+'px';box.style.setProperty('--shade',b.shade/100);
+ box.classList.toggle('banner-no-text',!b.showText);
+ img.style.objectFit=b.fit;img.style.objectPosition=b.x+'% '+b.y+'%';img.style.transform='scale('+b.zoom/100+')';img.style.transformOrigin=b.x+'% '+b.y+'%';
+ t.hidden=!b.showText;t.querySelector('strong').textContent=b.title;t.querySelector('small').textContent=b.subtitle;
+ for(const k of ['x','y','height','shade','zoom']){$('#bannerVal-'+k).textContent=b[k]+(k==='height'?' px':'%');const input=$('[data-banner-key="'+k+'"]');input.value=b[k]}
+}
+async function resizeBannerPhoto(file){
+ if(!file||(!file.type.startsWith('image/')&&file.type))throw Error('Kies een afbeeldingsbestand.');
+ const url=URL.createObjectURL(file);
+ try{
+  const im=new Image();im.src=url;await im.decode();
+  if(!im.naturalWidth||!im.naturalHeight)throw Error('Deze afbeelding kan niet worden geopend.');
+  const c=document.createElement('canvas'),s=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight));
+  c.width=Math.max(1,Math.round(im.naturalWidth*s));c.height=Math.max(1,Math.round(im.naturalHeight*s));
+  const ctx=c.getContext('2d');ctx.fillStyle='#010f25';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(im,0,0,c.width,c.height);
+  let data=c.toDataURL('image/jpeg',.84);
+  for(const q of [.72,.56,.4]){if(data.length<=1500000)break;data=c.toDataURL('image/jpeg',q)}
+  if(data.length>1500000||!data.startsWith('data:image/jpeg;base64,'))throw Error('Deze foto is te groot. Kies een kleinere foto.');
+  return data;
+ }finally{URL.revokeObjectURL(url)}
+}
+function bannerTravel(w,h,iw,ih,fit,zoom){
+ const s=(fit==='contain'?Math.min:Math.max)(w/iw,h/ih)*zoom/100;
+ return [w-iw*s,h-ih*s];
+}
+function initBannerEditor(){
+ const form=$('#bannerform'),preview=$('#bannerLive .assessor-banner'),msg=$('#bannerMessage'),saveButton=$('#bannerSave');
+ if(!form||!preview)return;
+ let upload=0,drag=null;
+ const change=e=>{
+  const t=e.target,k=t.dataset.bannerKey;if(!k||!bannerDraft)return;
+  bannerDraft[k]=t.type==='checkbox'?t.checked:t.type==='range'?Number(t.value):t.value;
+  if(k==='fit'&&t.value==='contain'){bannerDraft.zoom=100;bannerDraft.x=50;bannerDraft.y=50}
+  refreshBannerPreview();
+ };
+ form.addEventListener('input',change);
+ form.addEventListener('change',async e=>{
+  if(e.target.id!=='bannerFile'){change(e);return}
+  const file=e.target.files[0];if(!file)return;
+  const token=++upload;saveButton.disabled=true;msg.textContent='Foto wordt ingeladen…';
+  try{const data=await resizeBannerPhoto(file);if(token!==upload||!form.isConnected)return;Object.assign(bannerDraft,{image:data,x:50,y:50,zoom:100});refreshBannerPreview();msg.textContent='Foto geladen. Pas de uitsnede aan.'}
+  catch{if(token===upload&&form.isConnected)msg.textContent='Foto kon niet worden geopend. Probeer JPG, PNG of WebP.'}
+  finally{if(token===upload&&form.isConnected){saveButton.disabled=false;e.target.value=''}}
+ });
+ preview.addEventListener('pointerdown',e=>{
+  if(e.button!==0||drag)return;
+  const img=preview.querySelector('img'),b=bannerDraft;if(!img.naturalWidth)return;
+  const [tx,ty]=bannerTravel(preview.clientWidth,preview.clientHeight,img.naturalWidth,img.naturalHeight,b.fit,b.zoom);
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,bx:b.x,by:b.y,tx,ty};preview.setPointerCapture(e.pointerId);
+ });
+ preview.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const calc=(start,delta,travel)=>Math.abs(travel)<1?start:Math.max(0,Math.min(100,Math.round(start+100*delta/travel)));
+  bannerDraft.x=calc(drag.bx,e.clientX-drag.x,drag.tx);bannerDraft.y=calc(drag.by,e.clientY-drag.y,drag.ty);refreshBannerPreview();
+ });
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])preview.addEventListener(evt,e=>{if(drag?.id===e.pointerId)drag=null});
+ saveButton.addEventListener('click',()=>{
+  try{const next=validBanner(bannerDraft);localStorage.setItem(BANNER_STORAGE,JSON.stringify(next));savedBanner=next;bannerDraft=null;notice='Banner opgeslagen.';go('Home')}
+  catch{msg.textContent='Opslaan mislukt: onvoldoende of geblokkeerde browseropslag. Je huidige banner blijft behouden.'}
+ });
+ $('#bannerReset').addEventListener('click',()=>{bannerDraft=bannerDefaults();render()});
+}
 function caseRow(c){const r=scores(c);return `<button class="recentrow case-row" data-open="${esc(c.id)}">${navIcon('Historie')}<span><b>${esc(c.candidate||'Naam nog niet ingevuld')}</b><small>${esc(c.date)} · ${esc(c.company||'Geen bedrijf')} · ${r.marsh.count+r.vdgs.count}/11</small></span><span class="assessor-pill ${c.finalizedAt?(r.pass?'passed':'failed'):'pending'}">${overall(c)}</span></button>`}
 function home(){const active=db.cases.filter(c=>!c.finalizedAt),finished=db.cases.filter(c=>c.finalizedAt),passed=finished.filter(c=>scores(c).pass);return `${banner()}<div class="homewelcome"><div class="welcometext"><strong>${db.settings.assessor?'Welkom, '+esc(db.settings.assessor):'Welkom assessor'}</strong></div></div><button class="primary quickbanner" data-new>${paddles()}<strong>Nieuwe profcheck</strong><span class="assessor-chevron">›</span></button><div class="shortcuts">${[['Profchecks','Lopend','Docking'],['Historie','Historie','Historie'],['Dashboard','Statistiek','Dashboard'],['Beheer','Beheer','Beheer']].map(([p,l,i])=>`<button data-page="${p}">${navIcon(i)}<b>${l}</b></button>`).join('')}</div><section><h2>Profchecks</h2><div class="homegrid">${tile(db.cases.length,'Totaal')}${tile(active.length,'Lopend')}${tile(finished.length,'Afgerond')}${tile(passed.length,'Geslaagd')}</div></section><section><h2>Recente profchecks</h2>${[...db.cases].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5).map(caseRow).join('')||'<p class="muted">Nog geen profchecks. Start een nieuwe profcheck.</p>'}</section>`}
 function listPage(finished){return `<section><h2>${finished?'Historie':'Lopende profchecks'}</h2><label>Zoeken<input id="caseSearch" placeholder="Naam kandidaat, bedrijf of datum" value="${esc(filter)}"></label>${finished?`<label>Resultaat<select id="resultFilter"><option value="all">Alle resultaten</option><option value="pass" ${resultFilter==='pass'?'selected':''}>Geslaagd</option><option value="fail" ${resultFilter==='fail'?'selected':''}>Gezakt</option></select></label>`:''}<div id="caseList">${caseList(finished)}</div>${!finished?'<button class="primary wide" data-new>Nieuwe profcheck</button>':''}</section>`}
@@ -105,16 +191,16 @@ function startDraft(kind,slot){const c=current();if(!c||c.finalizedAt)return;if(
 function commitDraft(f){const c=current();if(!c?.draft||c.finalizedAt)return;readDraft(f);let d=c.draft,m={...d.move,gate:vdgsGate(d.move.gate),stop:d.move.stop.trim(),type:d.move.type.trim(),registration:formatRegistration(d.move.registration),airline:canonicalAirline(d.move.airline)};const err=x=>{$('#formError').textContent=x};if(!vdgsValidGate(m.gate)||!m.stop||!m.type||!m.score)return err('Vul VOP, stopstreep, vliegtuigtype en beoordeling in.');if(d.kind==='vdgs'){const sys=systemForDraft(c);if(!SYSTEMS.includes(sys))return err('Deze VOP heeft geen bekend verplicht VDGS-systeem.');if(d.slot&&sys!==d.slot)return err('Kies een VOP die bij dit systeem hoort.');if(!d.slot&&c.vdgs[sys])return err('Dit systeem is al beoordeeld. Bewerk de bestaande beoordeling vanuit het VDGS-overzicht.');const old=d.slot&&c.vdgs[d.slot];m.system=sys;m.databaseVersion=old&&old.gate===m.gate?old.databaseVersion:vdgsSync.snapshot()?.version||0;c.vdgs[sys]=m}else{m.system='';m.databaseVersion=0;c.marsh[d.slot]=m}c.draft=null;save(c);moduleView=d.kind;render()}
 function stats(){const finished=db.cases.filter(c=>c.finalizedAt),passed=finished.filter(c=>scores(c).pass),marsh=finished.filter(c=>scores(c).marsh.pass),vdgs=finished.filter(c=>scores(c).vdgs.pass);return `<section><h2>Assessor statistieken</h2><div class="homegrid">${tile(db.cases.length,'Totaal')}${tile(db.cases.length-finished.length,'Lopend')}${tile(finished.length,'Afgerond')}${tile(passed.length,'Geslaagd')}</div></section><section><h2>Afgeronde profchecks</h2>${[['Marshallen',marsh.length],['VDGS',vdgs.length],['Beide',passed.length]].map(([l,n])=>`<div class="statline"><span>${l}</span><b>${n}/${finished.length}</b><div class="track"><i style="width:${finished.length?100*n/finished.length:0}%"></i></div></div>`).join('')}</section>`}
 function vdgsList(){const m=vdgsMap();return Object.keys(vdgsTypes).map(k=>{const a=Object.keys(m).filter(g=>m[g]===k).sort((a,b)=>a.localeCompare(b,'nl',{numeric:true}));return a.length?`<p><b style="color:${vdgsColors[k]}">${esc(vdgsLabel(k))} · ${a.length}</b><br><small>${esc(a.join(', '))}</small></p>`:''}).join('')}
-function settings(){return `<section><h2>Software-updates</h2><p>Geïnstalleerde versie: <b>v${APP_VERSION}</b></p><label><input type="checkbox" id="amhAuto" style="width:auto" checked> Automatisch controleren</label><p id="amhStatus" aria-live="polite"></p><div class="actions"><button id="amhCheck" type="button">Controleren op updates</button><button id="amhApply" type="button" hidden>Nu bijwerken</button></div></section>${themeSettings()}<section><h2>Personalisatie</h2><label>Naam assessor<input id="assessorSetting" value="${esc(db.settings.assessor)}" maxlength="200"></label><button data-save-settings>Opslaan</button></section><section><h2>VDGS-systemen</h2><p id="vdgsSyncStatus" aria-live="polite">${esc(vdgsSync.info())}</p><div class="actions"><button data-sync>Database synchroniseren</button><a href="${esc(vdgsSync.editUrl)}" target="_blank" rel="noopener noreferrer">Centrale lijst wijzigen (GitHub)</a></div><details><summary>Alle gekoppelde VOP's</summary><div id="vdgsList">${vdgsList()}</div></details></section><section><h2>Back-up</h2><p>Gegevens staan uitsluitend in de lokale browseropslag. Exporteer testgegevens regelmatig.</p><button data-export>JSON-back-up exporteren</button><label>Assessor-back-up herstellen<input id="importBackup" type="file" accept=".json,application/json"></label><p class="muted">Herstel vervangt bestaande profchecks; gebruik geen Marshalling Logbook-back-up.</p></section><section><h2>Gegevens en privacy</h2><p>Testversie: gebruik fictieve kandidaten. Niet beveiligd voor officiële persoonsgegevens. De optionele vliegtuigregistratie kan bij ontbrekende gegevens naar ADSBDB worden gestuurd. Raadpleeg de bronvermeldingen.</p><a href="DATABASE-BRON.txt" target="_blank" rel="noopener">Databronnen</a></section>`}
+function settings(){return `<section><h2>Software-updates</h2><p>Geïnstalleerde versie: <b>v${APP_VERSION}</b></p><label><input type="checkbox" id="amhAuto" style="width:auto" checked> Automatisch controleren</label><p id="amhStatus" aria-live="polite"></p><div class="actions"><button id="amhCheck" type="button">Controleren op updates</button><button id="amhApply" type="button" hidden>Nu bijwerken</button></div></section>${themeSettings()}<section><h2>Personalisatie</h2><button class="wide" data-page="Banner">Banner maken / bijsnijden</button><label>Naam assessor<input id="assessorSetting" value="${esc(db.settings.assessor)}" maxlength="200"></label><button data-save-settings>Opslaan</button></section><section><h2>VDGS-systemen</h2><p id="vdgsSyncStatus" aria-live="polite">${esc(vdgsSync.info())}</p><div class="actions"><button data-sync>Database synchroniseren</button><a href="${esc(vdgsSync.editUrl)}" target="_blank" rel="noopener noreferrer">Centrale lijst wijzigen (GitHub)</a></div><details><summary>Alle gekoppelde VOP's</summary><div id="vdgsList">${vdgsList()}</div></details></section><section><h2>Back-up</h2><p>Gegevens staan uitsluitend in de lokale browseropslag. Exporteer testgegevens regelmatig.</p><button data-export>JSON-back-up exporteren</button><label>Assessor-back-up herstellen<input id="importBackup" type="file" accept=".json,application/json"></label><p class="muted">Herstel vervangt bestaande profchecks; gebruik geen Marshalling Logbook-back-up.</p></section><section><h2>Gegevens en privacy</h2><p>Testversie: gebruik fictieve kandidaten. Niet beveiligd voor officiële persoonsgegevens. De optionele vliegtuigregistratie kan bij ontbrekende gegevens naar ADSBDB worden gestuurd. Raadpleeg de bronvermeldingen.</p><a href="DATABASE-BRON.txt" target="_blank" rel="noopener">Databronnen</a></section>`}
 function render(){
  const nav=[['Home','Start','Home'],['Profchecks','Lopend','Historie'],['Docking','Nieuw','Docking'],['Historie','Historie','Historie'],['Beheer','Beheer','Beheer']];
- $('#nav').innerHTML=nav.map(([p,t,i])=>`<button data-page="${p}" class="${page===p||(page==='Case'&&p==='Profchecks')?'active':''}" ${page===p?'aria-current="page"':''}>${p==='Docking'?paddles():navIcon(i)}${t}</button>`).join('');
+ $('#nav').innerHTML=nav.map(([p,t,i])=>`<button data-page="${p}" class="${page===p||(page==='Case'&&p==='Profchecks'||page==='Banner'&&p==='Beheer')?'active':''}" ${page===p?'aria-current="page"':''}>${p==='Docking'?paddles():navIcon(i)}${t}</button>`).join('');
  let html;const c=current();
  if(page==='Case'&&c){html=moduleView==='marsh'?marshPage(c):moduleView==='vdgs'?vdgsPage(c):moduleView==='editor'&&c.draft?editor(c):overview(c)}
- else if(page==='Profchecks'||page==='Historie')html=listPage(page==='Historie');else if(page==='Dashboard')html=stats();else if(page==='Beheer')html=settings();else {page='Home';html=home()}
- $('#view').innerHTML=`<p id="storageError" class="assessor-error" ${storageError?'':'hidden'}>${esc(storageError)}</p>${notice?`<p class="toast">${esc(notice)}</p>`:''}${html}`;notice='';if(page==='Case'&&moduleView==='editor'){const f=$('#parking');if(f)f.dataset.lastLookup=regKey(f.elements.registration.value);paintEditor()}
+ else if(page==='Profchecks'||page==='Historie')html=listPage(page==='Historie');else if(page==='Dashboard')html=stats();else if(page==='Beheer')html=settings();else if(page==='Banner')html=bannerEditor();else {page='Home';html=home()}
+ $('#view').innerHTML=`<p id="storageError" class="assessor-error" ${storageError?'':'hidden'}>${esc(storageError)}</p>${notice?`<p class="toast">${esc(notice)}</p>`:''}${html}`;notice='';if(page==='Banner')initBannerEditor();if(page==='Case'&&moduleView==='editor'){const f=$('#parking');if(f)f.dataset.lastLookup=regKey(f.elements.registration.value);paintEditor()}
 }
-function go(p){if(p==='Docking'){newCase();return}page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
+function go(p){if(p==='Docking'){newCase();return}if(p==='Banner')bannerDraft={...savedBanner};else if(page==='Banner')bannerDraft=null;page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
 function newCase(){if(storageBlocked){alert(storageError);return}const c=blankCase();db.cases.push(c);activeId=c.id;page='Case';moduleView='overview';save(c);render();window.scrollTo(0,0)}
 function finalize(c){if(!c||c.finalizedAt)return;if(c.draft)return alert('Rond eerst de open conceptbeoordeling af of verwijder die.');if(!metadataOK(c))return alert('Vul naam kandidaat, datum en beide assessoren in.');const r=scores(c);if(!r.complete)return alert('Nog niet alle 11 beoordelingen zijn ingevuld.');if(!confirm('Profcheck afronden? Marshallen: '+resultLabel(r.marsh)+' ('+r.marsh.total+'/21). VDGS: '+resultLabel(r.vdgs)+' ('+r.vdgs.total+'/12).'))return;c.finalizedAt=new Date().toISOString();if(!save(c)){c.finalizedAt='';return alert(storageError)}notice='Profcheck afgerond.';render()}
 function exportDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...db,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}));a.download='assessor-app-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}

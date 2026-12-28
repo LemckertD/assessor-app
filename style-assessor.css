@@ -62,3 +62,16 @@ nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 :root[data-theme="assessor"] #nav button[data-page="Docking"]{color:var(--amh-brand-accent)}
 :root[data-theme="assessor"] #nav button[data-page="Docking"] svg{background:var(--amh-brand-accent)}
 :root[data-theme="assessor"] #nav button[data-page="Docking"].active svg{outline-color:var(--amh-brand-accent)}
+
+/* Local banner editor: preview uses the same dimensions and rendering as Start. */
+#bannerLive .assessor-banner{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#bannerLive .assessor-banner:active{cursor:grabbing}
+.assessor-banner img{pointer-events:none}
+.assessor-banner .bannertext strong,.assessor-banner .bannertext small{text-shadow:0 1px 5px #000}
+.assessor-banner .bannertext small{color:inherit}
+.assessor-banner.banner-no-text:after{background:rgba(0,0,0,var(--shade))}
+#bannerform .banner-range{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
+#bannerform .banner-range input{grid-column:1/-1;min-height:32px;accent-color:var(--amh-brand-accent,#ffd229)}
+#bannerform output{font-variant-numeric:tabular-nums;color:var(--amh-brand-accent,#ffd229)}
+#bannerform input[type=file]{max-width:100%;padding:10px;font-size:14px}
+#bannerform button:disabled{opacity:.55}
