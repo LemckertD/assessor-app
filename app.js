@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.13',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.14',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const MIN_MARSH_DOCKINGS=2,MAX_MARSH_DOCKINGS=100;
 const dockingLabel=i=>'Docking '+(Number(i)+1)+(Number(i)>=MIN_MARSH_DOCKINGS?' (optioneel)':'');
@@ -225,7 +225,7 @@ function initBannerEditor(){
  $('#bannerReset').addEventListener('click',()=>{bannerDraft=bannerDefaults();render()});
 }
 function caseRow(c){const r=scores(c);return `<button class="recentrow case-row" data-open="${esc(c.id)}">${navIcon('Historie')}<span><b>${esc(c.candidate||'Naam nog niet ingevuld')}</b><small>${esc(c.date)} · ${r.marsh.count+r.vdgs.count}/11</small></span><span class="assessor-pill ${c.finalizedAt?(r.pass?'passed':'failed'):'pending'}">${overall(c)}</span></button>`}
-function home(){return `${banner()}<div class="homewelcome"><div class="welcometext"><strong>${db.settings.assessor?'Welkom, '+esc(db.settings.assessor):'Welkom assessor'}</strong></div></div><button class="primary quickbanner" data-new>${paddles()}<strong>Start Examen</strong><span class="assessor-chevron">›</span></button><div class="shortcuts">${[['Profchecks','Lopend','Docking'],['Historie','Historie','Historie'],['Beheer','Beheer','Beheer']].map(([p,l,i])=>`<button data-page="${p}">${navIcon(i)}<b>${l}</b></button>`).join('')}</div><section><h2>Recente profchecks</h2>${[...db.cases].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5).map(caseRow).join('')||'<p class="muted">Nog geen profchecks.</p>'}</section>`}
+function home(){return `${banner()}<div class="homewelcome"><div class="welcometext"><strong>${db.settings.assessor?'Welkom, '+esc(db.settings.assessor):'Welkom assessor'}</strong></div></div><button class="primary quickbanner" data-new>${paddles()}<strong>Start Examen</strong><span class="assessor-chevron">›</span></button><section><h2>Recente profchecks</h2>${[...db.cases].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5).map(caseRow).join('')||'<p class="muted">Nog geen profchecks.</p>'}</section>`}
 function listPage(finished){return `<section><h2>${finished?'Historie':'Lopende profchecks'}</h2><label>Zoeken<input id="caseSearch" placeholder="Naam kandidaat, assessor of datum" value="${esc(filter)}"></label>${finished?`<label>Resultaat<select id="resultFilter"><option value="all">Alle resultaten</option><option value="pass" ${resultFilter==='pass'?'selected':''}>Geslaagd</option><option value="fail" ${resultFilter==='fail'?'selected':''}>Gezakt</option></select></label>`:''}<div id="caseList">${caseList(finished)}</div>${!finished?'<button class="primary wide" data-new>Start Examen</button>':''}</section>`}
 function caseList(finished){const q=filter.toLowerCase();return db.cases.filter(c=>!!c.finalizedAt===finished&&[c.candidate,c.date,c.assessor1,c.assessor2].join(' ').toLowerCase().includes(q)&&(!finished||resultFilter==='all'||(resultFilter==='pass')===scores(c).pass)).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(caseRow).join('')||'<p class="muted">Geen profchecks gevonden.</p>'}
 function field(name,title,c,required=false,type='text'){return `<label>${title}${required?' *':''}<input data-meta="${name}" type="${type}" value="${esc(c[name])}" ${name==='date'?'':'maxlength="200"'} ${required?'required':''} ${c.finalizedAt?'disabled':''}></label>`}
