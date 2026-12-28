@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.20',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.21',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const MIN_MARSH_DOCKINGS=2,MAX_MARSH_DOCKINGS=100;
 const dockingLabel=i=>'Docking '+(Number(i)+1)+(Number(i)>=MIN_MARSH_DOCKINGS?' (optioneel)':'');
@@ -306,6 +306,27 @@ function initBannerEditor(){
 }
 function caseRow(c){const r=scores(c);return `<button class="recentrow case-row" data-open="${esc(c.id)}">${navIcon('Historie')}<span><b>${esc(c.candidate||'Naam nog niet ingevuld')}</b><small>${esc(c.date)} · ${r.marsh.count+r.vdgs.count}/11</small></span><span class="assessor-pill ${c.finalizedAt?(r.pass?'passed':'failed'):'pending'}">${overall(c)}</span></button>`}
 function home(){return `${banner()}<div class="homewelcome"><div class="welcometext"><strong>${db.settings.assessor?'Welkom, '+esc(db.settings.assessor):'Welkom assessor'}</strong></div></div><button class="primary quickbanner" data-new>${paddles()}<strong>Start Examen</strong><span class="assessor-chevron">›</span></button><section><h2>Recente profchecks</h2>${[...db.cases].sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).slice(0,5).map(caseRow).join('')||'<p class="muted">Nog geen profchecks.</p>'}${db.cases.length?'<button class="wide" data-page="Exams">Alle examens bekijken</button>':''}</section>`}
+let notamText='';
+function notamMatches(raw){
+ const text=raw.trim();if(!text)return {blocks:[],recognized:false};
+ const starts=[...text.matchAll(/^[ \t]*\(?[A-Z]\d{4}\/\d{2}\b[^\r\n]*/gim)].map(m=>m.index);
+ if(!starts.length)return {blocks:/\bmarshallers?\b/i.test(text)?[text]:[],recognized:false};
+ const blocks=starts.map((start,i)=>text.slice(start,starts[i+1]??text.length).trim());
+ const prefix=text.slice(0,starts[0]).trim();
+ if(/\bmarshallers?\b/i.test(prefix))return {blocks:[text],recognized:false};
+ return {blocks:blocks.filter(b=>/\bmarshallers?\b/i.test(b)),recognized:true};
+}
+function notamResult(raw){
+ if(!raw.trim())return '';
+ const {blocks,recognized}=notamMatches(raw);
+ if(!blocks.length)return '<p class="muted">Geen treffers in de geplakte tekst. Dit betekent niet dat er geen relevante NOTAMs actief zijn.</p>';
+ const label=recognized?blocks.length+' gevonden in de geplakte tekst':'Zoekwoord gevonden. Berichtindeling niet herkend; controleer de volledige tekst.';
+ return '<p class="muted">'+label+'</p>'+blocks.map(b=>'<pre class="notam-raw">'+esc(b).replace(/\bmarshallers?\b/gi,m=>'<mark>'+m+'</mark>')+'</pre>').join('');
+}
+function notamsPage(){
+ return '<section><h2>NOTAMS · EHAM</h2><p class="muted">Zoekwoord: MARSHALLER</p><a class="notam-link primary" href="https://www.notamet.com/notams/EHAM?q=MARSHALLER" target="_blank" rel="noopener noreferrer">Actieve NOTAMs bekijken ↗</a><a class="notam-link" href="https://www.notamet.com/notams/EHAM?q=MARSHALLER&amp;scope=all" target="_blank" rel="noopener noreferrer">Ook toekomstige NOTAMs ↗</a><p class="muted">Externe weergave via NOTAMET (FAA-data), geen officiële briefing. Controleer actualiteit, geldigheid en volledige informatie bij LVNL.</p><a class="notam-link" href="https://www.homebriefing.nl" target="_blank" rel="noopener noreferrer">Officiële LVNL Homebriefing ↗</a></section><section><h2>Eigen briefing filteren</h2><p class="muted">Plak de EHAM-briefing. De app zoekt lokaal naar MARSHALLER en MARSHALLERS; er vindt geen automatische controle van geldigheid plaats.</p><label for="notamText">NOTAM-tekst</label><textarea id="notamText" rows="6" placeholder="Plak hier de briefing…">'+esc(notamText)+'</textarea><div id="notamResult" aria-live="polite">'+notamResult(notamText)+'</div></section>';
+}
+function notamIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z M14 3v5h5 M12 11v4 M12 18h.01"/></svg>'}
 function listPage(){return `<button class="assessor-back" data-page="Home">← Start</button><section><h2>Alle examens</h2><label>Zoeken<input id="caseSearch" placeholder="Naam kandidaat, assessor of datum" value="${esc(filter)}"></label><label>Resultaat<select id="resultFilter"><option value="all">Alle examens</option><option value="open" ${resultFilter==='open'?'selected':''}>In behandeling</option><option value="pass" ${resultFilter==='pass'?'selected':''}>Geslaagd</option><option value="fail" ${resultFilter==='fail'?'selected':''}>Gezakt</option></select></label><div id="caseList">${caseList()}</div></section>`}
 function caseList(){const q=filter.toLowerCase();return db.cases.filter(c=>[c.candidate,c.date,c.assessor1,c.assessor2].join(' ').toLowerCase().includes(q)&&(resultFilter==='all'||(resultFilter==='open'?!c.finalizedAt:!!c.finalizedAt&&(resultFilter==='pass')===scores(c).pass))).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)).map(caseRow).join('')||'<p class="muted">Geen examens gevonden.</p>'}
 function field(name,title,c,required=false,type='text'){return `<label>${title}${required?' *':''}<input data-meta="${name}" type="${type}" value="${esc(c[name])}" ${name==='date'?'':'maxlength="200"'} ${required?'required':''} ${c.finalizedAt?'disabled':''}></label>`}
@@ -339,11 +360,11 @@ function commitDraft(f){const c=current();if(!c?.draft||c.finalizedAt)return;if(
 function vdgsList(){const m=vdgsMap();return Object.keys(vdgsTypes).map(k=>{const a=Object.keys(m).filter(g=>m[g]===k).sort((a,b)=>a.localeCompare(b,'nl',{numeric:true}));return a.length?`<p><b style="color:${vdgsColors[k]}">${esc(vdgsLabel(k))} · ${a.length}</b><br><small>${esc(a.join(', '))}</small></p>`:''}).join('')}
 function settings(){return `<section><h2>Software-updates</h2><p>Geïnstalleerde versie: <b>v${APP_VERSION}</b></p><label><input type="checkbox" id="amhAuto" style="width:auto" checked> Automatisch controleren</label><p id="amhStatus" aria-live="polite"></p><div class="actions"><button id="amhCheck" type="button">Controleren op updates</button><button id="amhApply" type="button" hidden>Nu bijwerken</button></div></section>${originalPdf.settingsHTML()}${themeSettings()}<section><h2>Personalisatie</h2><button class="wide" data-page="Banner">Banner maken / bijsnijden</button><label>Naam assessor<input id="assessorSetting" value="${esc(db.settings.assessor)}" maxlength="200"></label><button data-save-settings>Opslaan</button></section><section><h2>VDGS-systemen</h2><p id="vdgsSyncStatus" aria-live="polite">${esc(vdgsSync.info())}</p><div class="actions"><button data-sync>Database synchroniseren</button><a href="${esc(vdgsSync.editUrl)}" target="_blank" rel="noopener noreferrer">Centrale lijst wijzigen (GitHub)</a></div><details><summary>Alle gekoppelde VOP's</summary><div id="vdgsList">${vdgsList()}</div></details></section><section><h2>Back-up</h2><p>Gegevens staan uitsluitend in de lokale browseropslag. Exporteer testgegevens regelmatig.</p><button data-export>JSON-back-up exporteren</button><label>Assessor-back-up herstellen<input id="importBackup" type="file" accept=".json,application/json"></label><p class="muted">Herstel vervangt bestaande profchecks; gebruik geen Marshalling Logbook-back-up.</p></section><section><h2>Gegevens en privacy</h2><p>Testversie: gebruik fictieve kandidaten. Niet beveiligd voor officiële persoonsgegevens. De optionele vliegtuigregistratie kan bij ontbrekende gegevens naar ADSBDB worden gestuurd. Raadpleeg de bronvermeldingen.</p><a href="DATABASE-BRON.txt" target="_blank" rel="noopener">Databronnen</a></section>`}
 function render(){
- const nav=[['Home','Start','Home'],['Docking','Nieuw','Docking'],['Beheer','Beheer','Beheer']];
- $('#nav').innerHTML=nav.map(([p,t,i])=>`<button data-page="${p}" class="${page===p||((page==='Case'||page==='Exams')&&p==='Home'||page==='Banner'&&p==='Beheer')?'active':''}" ${page===p?'aria-current="page"':''}>${p==='Docking'?paddles():navIcon(i)}${t}</button>`).join('');
+ const nav=[['Home','Start','Home'],['Docking','Nieuw','Docking'],['Notams','NOTAMS','Notams'],['Beheer','Beheer','Beheer']];
+ $('#nav').innerHTML=nav.map(([p,t,i])=>`<button data-page="${p}" class="${page===p||((page==='Case'||page==='Exams')&&p==='Home'||page==='Banner'&&p==='Beheer')?'active':''}" ${page===p?'aria-current="page"':''}>${p==='Docking'?paddles():p==='Notams'?notamIcon():navIcon(i)}${t}</button>`).join('');
  let html;const c=current();
  if(page==='Case'&&c){html=moduleView==='general'?generalPage(c):moduleView==='marsh'?marshPage(c):moduleView==='vdgs'?vdgsPage(c):moduleView==='editor'&&c.draft?editor(c):overview(c)}
- else if(page==='Exams')html=listPage();else if(page==='Beheer')html=settings();else if(page==='Banner')html=bannerEditor();else {page='Home';html=home()}
+ else if(page==='Notams')html=notamsPage();else if(page==='Exams')html=listPage();else if(page==='Beheer')html=settings();else if(page==='Banner')html=bannerEditor();else {page='Home';html=home()}
  $('#view').innerHTML=`<p id="storageError" class="assessor-error" ${storageError?'':'hidden'}>${esc(storageError)}</p>${notice?`<p class="toast">${esc(notice)}</p>`:''}${html}`;notice='';if(page==='Beheer')originalPdf.refreshSettings();if(page==='Banner')initBannerEditor();if(page==='Case'&&moduleView==='editor'){const f=$('#parking');if(f)f.dataset.lastLookup=regKey(f.elements.registration.value);paintEditor()}
 }
 function go(p){if(p==='Docking'){openExamPicker();return}if(p==='Banner')bannerDraft={...savedBanner};else if(page==='Banner')bannerDraft=null;page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
@@ -389,6 +410,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 document.addEventListener('input',e=>{const t=e.target,c=current();
  if(t.id==='dockPhotoFile')return;
+ if(t.id==='notamText'){notamText=t.value;const result=$('#notamResult');if(result)result.innerHTML=notamResult(notamText);return}
  if(t.id==='caseSearch'){filter=t.value;$('#caseList').innerHTML=caseList();return}
  if(c&&!c.finalizedAt){if(t.dataset.meta){if(t.dataset.meta==='date'&&t.value&&!dateOK(t.value))return;c[t.dataset.meta]=t.value;save(c);return}if('initial'in t.dataset){c.initials[Number(t.dataset.initial)]=t.value;save(c);return}if('generalFeedback'in t.dataset){c.feedback=t.value;save(c);return}if(t.form?.id==='parking'){const f=t.form;if(t.name==='registration'){const k=regKey(t.value),previous=f.dataset.enteredRegistration??f.dataset.lastLookup??'';if(previous&&previous!==k){if(f.dataset.typeFromRegistration==='1'||f.dataset.lastLookup===previous)f.elements.type.value='';if(f.dataset.airlineFromRegistration==='1'||f.dataset.lastLookup===previous)f.elements.airline.value='';}f.dataset.enteredRegistration=k;clearTimeout(lookupTimer);lookupTimer=setTimeout(()=>recognition(f),300)}else if(t.name==='type'||t.name==='airline'){f.dataset[t.name+'FromRegistration']='0';}readDraft(f);return}}
 });
