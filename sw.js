@@ -1,5 +1,5 @@
-const C='assessor-app-v0211';
-const assets=['./index.html','./manifest.webmanifest','./assessor-icon-192.png','./assessor-icon-512.png','./style.css','./style-extra.css','./style-final.css','./vrs-data.js','./mictronics-data.js','./adsbdb.js','./vdgs-sync.js','./aircraft-reference.js','./assessor-core.js','./style-assessor.css','./app.js','./update-ui.js'];
+const C='assessor-app-v0212';
+const assets=['./index.html','./manifest.webmanifest','./assessor-icon-192.png','./assessor-icon-512.png','./style.css','./style-extra.css','./style-final.css','./vrs-data.js','./mictronics-data.js','./adsbdb.js','./vdgs-sync.js','./aircraft-reference.js','./assessor-core.js','./style-assessor.css','./app.js','./pdf-lib-local-1.js','./pdf-lib-local-2.js','./pdf-lib-local-3.js','./pdf-lib-local-4.js','./original-pdf.js','./update-ui.js'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(assets.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('assessor-app-')&&k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
