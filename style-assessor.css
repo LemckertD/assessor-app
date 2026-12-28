@@ -1,6 +1,6 @@
 
 /* Assessment screens extend the original Marshalling Logbook themes. */
-nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+nav#nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 .assessor-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .assessor-row h2{margin-bottom:8px;min-width:0;overflow-wrap:anywhere}
 .assessor-chevron{margin-left:auto;font-size:26px}
@@ -138,3 +138,9 @@ nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 /* Not yet assessed; separate from pending/in-progress and the score palette. */
 .assessor-pill.outstanding{color:#ff9898;background:#432326;border-color:#ff9898}
+
+/* External NOTAM briefing links and local raw-text filter. */
+.notam-link{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid var(--amh-39516c,#39516c);border-radius:11px;text-align:center;color:var(--amh-edf4ff,#edf4ff);background:var(--amh-1a3043,#1a3043);font-weight:650;text-decoration:none}
+.notam-link.primary{background:var(--amh-brand-accent,#ffd229);color:#101827;border-color:var(--amh-brand-accent,#ffd229)}
+.notam-raw{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;padding:12px;background:var(--amh-102131,#102131);border:1px solid var(--amh-39516c,#39516c);border-radius:10px;font-size:13px}
+.notam-raw mark{background:#ffcf77;color:#171421;border-radius:3px;padding:1px 2px}
