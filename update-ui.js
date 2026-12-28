@@ -8,7 +8,7 @@ function paint(){
  const c=document.getElementById('amhAuto');if(c)c.checked=auto();
  let banner=document.getElementById('amhUpdateBanner');
  if(!(waiting||refreshAvailable)&&banner)banner.remove();
- if((waiting||refreshAvailable)&&!banner){banner=document.createElement('div');banner.id='amhUpdateBanner';banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#FFD229;color:#071421;padding:10px;text-align:center';banner.textContent='Nieuwe versie beschikbaar ';const btn=document.createElement('button');btn.id='amhBannerApply';btn.textContent='Nu bijwerken';banner.append(btn);document.body.append(banner)}
+ if((waiting||refreshAvailable)&&!banner){banner=document.createElement('div');banner.id='amhUpdateBanner';banner.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--amh-brand-accent,#FFD229);color:#071421;padding:10px;text-align:center';banner.textContent='Nieuwe versie beschikbaar ';const btn=document.createElement('button');btn.id='amhBannerApply';btn.textContent='Nu bijwerken';banner.append(btn);document.body.append(banner)}
 }
 function ready(){
  waiting=!!reg?.waiting;

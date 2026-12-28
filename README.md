@@ -1,4 +1,4 @@
-# Assessor App v0.2.1
+# Assessor App v0.2.2
 
 Eerste werkende testversie, gebaseerd op de originele Marshalling Logbook v0.9.92 en centrale VDGS-koppeling v0.1.1.
 
@@ -15,3 +15,6 @@ Eerste werkende testversie, gebaseerd op de originele Marshalling Logbook v0.9.9
 ## Testen
 Download de repository en pak uit. Start in de map `python -m http.server 8000`, open http://localhost:8000. De private repository is niet gepubliceerd. Gebruik uitsluitend fictieve kandidaten. Browseropslag is niet versleuteld en is geen goedgekeurd personeelsdossier. Voor officiële inzet zijn beveiliging, autorisatie, actuele VDGS-verificatie en praktijkacceptatie vereist.
 Afdrukken/PDF is een samenvatting, niet de exacte oorspronkelijke PDF. Zie DATABASE-BRON.txt voor bronvermeldingen en voorwaarden. Externe gegevens zijn suggesties.
+
+
+- Kleurthema Assessor (marineblauw/zilver) is standaard voor nieuwe gebruikers; via Beheer → Kleurthema blijven eerdere thema’s beschikbaar en worden eerder opgeslagen keuzes behouden.

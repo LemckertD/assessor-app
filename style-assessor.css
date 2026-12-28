@@ -52,3 +52,13 @@ nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
  #printArea tr{break-inside:avoid}
  #printArea p{white-space:pre-wrap;overflow-wrap:anywhere}
 }
+
+/* Assessor logo theme: sampled navy and silver with accessible surface tones. */
+:root[data-theme="assessor"]{--amh-102131:#10223b;--amh-102641:#10223b;--amh-122536:#1c304b;--amh-142638:#1c304b;--amh-172536:#1c304b;--amh-222430:#142740;--amh-252735:#142740;--amh-304658:#60738a;--amh-353746:#142740;--amh-385064:#60738a;--amh-414453:#60738a;--amh-465875:#60738a;--amh-071421:#010f25;--amh-061020:#010f25;--amh-071222:#010f25;--amh-09172a:#010f25;--amh-081528:#010f25;--amh-091827:#010f25;--amh-0d1e30:#010f25;--amh-0b1c2b:#010f25;--amh-10233c:#10223b;--amh-10223a:#10223b;--amh-101b2c:#10223b;--amh-243c52:#1c304b;--amh-172e43:#1c304b;--amh-152b3e:#1c304b;--amh-172b40:#1c304b;--amh-1a3043:#1c304b;--amh-182b3c:#1c304b;--amh-10314b:#1c304b;--amh-112d50:#1c304b;--amh-12375b:#1c304b;--amh-1e1f29:#142740;--amh-282a38:#142740;--amh-20212c:#142740;--amh-30313f:#142740;--amh-303e58:#142740;--amh-39516c:#60738a;--amh-2c4357:#60738a;--amh-26394b:#60738a;--amh-263a53:#60738a;--amh-30445b:#60738a;--amh-294d77:#60738a;--amh-484b5b:#60738a;--amh-344a70:#60738a;--amh-36587e:#60738a;--amh-65d5ff:#d3d3d3;--amh-8fc8ff:#d3d3d3;--amh-42bfff:#d3d3d3;--amh-36b9ef:#d3d3d3;--amh-8bbaff:#d3d3d3;--amh-649beb:#d3d3d3;--amh-369bd0:#d3d3d3;--amh-3475a5:#d3d3d3;--amh-397fb4:#d3d3d3;--amh-087eb9:#405773;--amh-2469ce:#405773;--amh-0879ca:#405773;--amh-1056a0:#405773;--amh-1269bd:#405773;--amh-365fa0:#405773;--amh-edf4ff:#f2f4f7;--amh-eaf6ff:#f2f4f7;--amh-e1efff:#f2f4f7;--amh-f0f5fa:#f2f4f7;--amh-dce8f4:#f2f4f7;--amh-d4e4f2:#f2f4f7;--amh-a8bdce:#b9c5d2;--amh-a8bed0:#b9c5d2;--amh-a8c4d9:#b9c5d2;--amh-8ba8c7:#b9c5d2;--amh-9aaec8:#b9c5d2;--amh-aab1c3:#b9c5d2;--amh-aabbd4:#b9c5d2;--amh-91a5b8:#b9c5d2;--amh-9cb2c5:#b9c5d2;--amh-b9d9ed:#b9c5d2;--amh-061020ed:#010f25ed;--amh-brand-accent:#d3d3d3;color-scheme:dark}
+:root[data-theme="assessor"] main button.active:not(.primary){background:var(--amh-brand-accent);color:#010f25;border-color:var(--amh-brand-accent)}
+:root[data-theme="assessor"] .quickbanner.primary{background:var(--amh-brand-accent)!important;color:#010f25;border-color:var(--amh-brand-accent)}
+:root[data-theme="assessor"] .quickbanner.primary small{color:#010f25}
+:root[data-theme="assessor"] #nav button.active{background:#1c304b;color:#d3d3d3}
+:root[data-theme="assessor"] #nav button[data-page="Docking"]{color:var(--amh-brand-accent)}
+:root[data-theme="assessor"] #nav button[data-page="Docking"] svg{background:var(--amh-brand-accent)}
+:root[data-theme="assessor"] #nav button[data-page="Docking"].active svg{outline-color:var(--amh-brand-accent)}
