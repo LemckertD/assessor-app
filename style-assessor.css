@@ -142,7 +142,7 @@ nav#nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 #examSignatures[hidden]{display:none!important}
 
 /* Not yet assessed; separate from pending/in-progress and the score palette. */
-.assessor-pill.outstanding{color:#ffcb83;background:#35291d;border-color:#bf9058}
+.assessor-pill.outstanding{color:#ff9898;background:#432326;border-color:#ff9898}
 
 /* External NOTAM briefing links and local raw-text filter. */
 .notam-link{display:block;width:100%;margin:12px 0;padding:13px;border:1px solid var(--amh-39516c,#39516c);border-radius:11px;text-align:center;color:var(--amh-edf4ff,#edf4ff);background:var(--amh-1a3043,#1a3043);font-weight:650;text-decoration:none}
