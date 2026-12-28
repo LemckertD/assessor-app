@@ -125,3 +125,14 @@ nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 .exam-tabs .exam-tab[aria-pressed=true]{background:var(--amh-1a3043,#1a3043);color:var(--amh-brand-accent,#ffd229);border-color:currentColor}
 .exam-draft-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#f5ce60;vertical-align:1px}
 .exam-draft p{margin:0 0 10px}
+
+/* Distinct exam section colors: independent of theme and assessment scores. */
+.exam-tabs .exam-tab[data-module="general"]{--exam-tab-accent:#91d4ff;--exam-tab-tint:#213d55}
+.exam-tabs .exam-tab[data-module="marsh"]{--exam-tab-accent:#ffc07e;--exam-tab-tint:#4c3525}
+.exam-tabs .exam-tab[data-module="vdgs"]{--exam-tab-accent:#c9b9ff;--exam-tab-tint:#37304e}
+.exam-tabs .exam-tab{background:var(--exam-tab-tint);color:var(--exam-tab-accent);border-color:var(--exam-tab-accent)}
+.exam-tabs .exam-tab[aria-pressed=true]{background:var(--exam-tab-accent);color:#101827;border-color:var(--exam-tab-accent);box-shadow:inset 0 0 0 1px #101827}
+.exam-tabs .exam-tab:focus-visible,#view button[data-module="overview"]:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.exam-tabs .exam-tab[aria-pressed=true] .exam-draft-dot{background:#101827}
+#view button[data-module="overview"]{background:#354456;color:#f2f5fa;border:1px solid #aeb9c7;font-weight:650}
+#examSignatures[hidden]{display:none!important}
