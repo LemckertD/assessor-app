@@ -75,3 +75,16 @@ nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 #bannerform output{font-variant-numeric:tabular-nums;color:var(--amh-brand-accent,#ffd229)}
 #bannerform input[type=file]{max-width:100%;padding:10px;font-size:14px}
 #bannerform button:disabled{opacity:.55}
+
+/* Start exam: accessible native modal with the current app theme. */
+#examPicker{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;margin:auto;padding:20px;border:1px solid var(--amh-39516c,#39516c);border-radius:18px;background:var(--amh-102131,#102131);color:var(--amh-edf4ff,#edf4ff);box-shadow:0 16px 48px #0008}
+#examPicker::backdrop{background:rgba(0,0,0,.65)}
+#examPicker h2{margin:0 0 6px;font-size:23px}
+#examPicker p{margin:6px 0 16px}
+#examPicker .exam-options{display:grid;gap:10px}
+#examPicker .exam-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:14px 16px;text-align:left;background:var(--amh-142638,#142638);color:var(--amh-edf4ff,#edf4ff);border-color:var(--amh-39516c,#39516c)}
+#examPicker .exam-option span{font-size:24px;color:var(--amh-brand-accent,#ffd229)}
+#examPicker .exam-cancel{width:100%;margin-top:16px;background:transparent;color:var(--amh-a8bdce,#a8bdce)}
+#examPickerMessage{margin:12px 0 0!important}
+.shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shortcuts button{min-width:0}
