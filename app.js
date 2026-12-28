@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.3',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.4',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const GENERAL=[
 'Luistert pro-actief uit en stelt hierin prioriteiten (OPS1/2, Baan, DTRS, VHF).',
