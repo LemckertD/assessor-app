@@ -144,6 +144,17 @@ const originalPdf=(()=>{
     function mark(p,score,xs,y,d=5){if([1,2,3].includes(score))cross(p,xs[score-1],y,d)}
     function date(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')?s.split('-').reverse().join('-'):String(s||'')}
     const checkMeta=(p,v,x0,y0,x1,y1,o)=>{if(one(p,v,x0,y0,x1,y1,o))metaOverflow=true};
+
+    function drawParaaf(p,i,x0,y0,x1,y1){
+      const strokes=c.signatures?.[i];
+      if(!strokes?.length){checkMeta(p,c.initials[i],x0,y0,x1,y1,{center:true});return}
+      const points=strokes.flat(),xs=points.map(v=>v[0]),ys=points.map(v=>v[1]);
+      const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+      const w=right-left+14,h=bottom-top+14,s=Math.min((x1-x0-6)/w,(y1-y0-4)/h,.5);
+      const ox=(x0+x1-(right-left)*s)/2,oy=(y0+y1-(bottom-top)*s)/2;
+      const pos=([x,y])=>({x:ox+(x-left)*s,y:p.getHeight()-(oy+(y-top)*s)}),thickness=Math.max(.35,Math.min(1.7,7*s));
+      for(const stroke of strokes){const first=pos(stroke[0]);p.drawCircle({...first,size:thickness/2,color:ink});for(let j=1;j<stroke.length;j++){const start=pos(stroke[j-1]),end=pos(stroke[j]);p.drawLine({start,end,thickness,color:ink});}if(stroke.length>1)p.drawCircle({...pos(stroke.at(-1)),size:thickness/2,color:ink});}
+    }
     checkMeta(marsh,c.candidate,151.5,64.3,310.1,77.8);
     checkMeta(marsh,date(c.date),151.5,78.2,310.1,91.7);
     checkMeta(marsh,c.assessor1,378.4,64.3,523,77.8);
@@ -162,7 +173,7 @@ const originalPdf=(()=>{
     marshDock(c.marsh[0],0);marshDock(c.marsh[1],1);
     one(marsh,r.marsh.total,122.5,749.4,162.5,786.1,{center:true,size:12,f:bold});
     if(c.finalizedAt&&r.marsh.complete)cross(marsh,198.8,r.marsh.pass?767.4:780.3,3.8);
-    [[218.6,310.1],[310.6,407],[407.5,523]].forEach(([x0,x1],i)=>checkMeta(marsh,c.initials[i],x0,764,x1,785.5,{center:true}));
+    [[218.6,310.1],[310.6,407],[407.5,523]].forEach(([x0,x1],i)=>drawParaaf(marsh,i,x0,764,x1,785.5));
     checkMeta(vdgsCriteria,date(c.date),159.6,44.6,420.8,66.3);
     checkMeta(vdgsCriteria,c.candidate,159.6,66.9,420.8,88.5);
     checkMeta(vdgsCriteria,[c.assessor1,c.assessor2].filter(Boolean).join(' / '),508.4,66.9,769.5,88.5);
@@ -177,7 +188,7 @@ const originalPdf=(()=>{
     });
     one(vdgs,r.vdgs.total,114.4,507.6,168.9,547.9,{center:true,size:12,f:bold});
     if(c.finalizedAt&&r.vdgs.complete)cross(vdgs,r.vdgs.pass?194.8:245.5,540.2,3.8);
-    [[366.2,465.1],[529.9,620.5],[695.6,787.7]].forEach(([x0,x1],i)=>checkMeta(vdgs,c.initials[i],x0,507.6,x1,547.9,{center:true}));
+    [[366.2,465.1],[529.9,620.5],[695.6,787.7]].forEach(([x0,x1],i)=>drawParaaf(vdgs,i,x0,507.6,x1,547.9));
     c.marsh.slice(2).forEach((m,i)=>{if(m)extra.set('Docking '+(i+3)+' (optioneel)',{m,optional:true})});
     // Append extra data separately so none of the original pages are resized, redrawn or covered.
     if(metaOverflow||generalOverflow||extra.size||!c.finalizedAt){
@@ -188,7 +199,7 @@ const originalPdf=(()=>{
       newAppendix();
       paragraph('Kandidaat: '+(c.candidate||'-')+' | Datum: '+(date(c.date)||'-'));
       paragraph('Assessor 1: '+(c.assessor1||'-')+' | Assessor 2: '+(c.assessor2||'-'));
-      if(c.initials.some(Boolean))paragraph('Getypte parafen (geen digitale handtekening): '+c.initials.map(v=>v||'-').join(' / '));
+      if(c.initials.some(Boolean))paragraph('Getypte parafen: '+c.initials.map(v=>v||'-').join(' / '));
       if(generalOverflow){room(36);paragraph('Algemene feedback',{size:12,f:bold});paragraph(c.feedback)}
       for(const [label,{m,optional}] of extra){
         room(75);paragraph(label,{size:13,f:bold});
