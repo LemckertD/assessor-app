@@ -88,3 +88,12 @@ nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 #examPickerMessage{margin:12px 0 0!important}
 .shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
 .shortcuts button{min-width:0}
+
+/* Optional local photos attached to individual docking assessments. */
+.dock-photo-panel{margin:14px 0;padding:12px;border:1px solid var(--amh-39516c,#39516c);border-radius:12px;background:var(--amh-102131,#102131)}
+.dock-photo-panel label{margin:0 0 8px;font-weight:650}
+.dock-photo-panel input[type=file]{max-width:100%;font-size:13px;margin:0 0 8px}
+.dock-photo-panel p:empty{display:none}
+.dock-photo-panel p{margin:8px 0 0}
+.dock-photo-preview{display:block;width:100%;max-height:300px;object-fit:contain;background:var(--amh-071421,#071421);border-radius:10px;margin:8px 0 12px}
+.dock-photo-print-image{display:block;max-width:240px;max-height:140px;object-fit:contain;margin:5px 0}
