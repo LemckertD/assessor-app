@@ -1,6 +1,6 @@
 
 /* Assessment screens extend the original Marshalling Logbook themes. */
-nav#nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 .assessor-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .assessor-row h2{margin-bottom:8px;min-width:0;overflow-wrap:anywhere}
 .assessor-chevron{margin-left:auto;font-size:26px}
