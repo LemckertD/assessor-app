@@ -168,3 +168,26 @@ nav#nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 #view .general-assessment article p{margin:4px 0 7px}
 #view .general-assessment .assessor-marks{margin:6px 0 8px}
 #view button.assessment-add:focus-visible{outline:2px solid #ffd229;outline-offset:3px}
+
+/* Central exam overview */
+nav#nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+#nav button{font-size:13px;min-height:54px}
+.case-row{width:100%;text-align:left;margin:8px 0}
+.case-row .case-content{min-width:0;flex:1;display:grid;gap:6px;overflow-wrap:anywhere}
+.case-row .case-content small{white-space:normal;font-size:12px}
+.case-row .progressbar{width:100%;margin:0}
+.exam-intro .exam-progress{margin-top:16px}
+.exam-module[data-state="complete"]{border-color:#76cf9b}
+.exam-module[data-state="partial"]{border-color:#b2913c}
+.exam-module .assessor-row{gap:8px;flex-wrap:wrap}
+.exam-module h2{margin:0}
+.exam-state.complete{color:#97e9b6;background:#214f39}
+.exam-state.partial{color:#f5ce60;background:#3a3120}
+.exam-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0;border-top:1px solid var(--amh-39516c,#39516c)}
+.exam-item-label{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.exam-item button{flex:none;min-height:44px;padding:9px 12px;font-size:13px}
+.exam-item-label .done-state{color:#97e9b6}
+.exam-item-label .open-state{color:#ff9898}
+.exam-item-label .draft-state{color:#f5ce60}
+.exam-module .exam-draft{margin:8px 0}
+@media(max-width:380px){.exam-item button{padding:9px 8px;font-size:12px}.exam-item-label strong{font-size:14px}.exam-intro .quick{grid-template-columns:1fr}}
