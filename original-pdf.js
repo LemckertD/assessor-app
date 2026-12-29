@@ -88,9 +88,7 @@ const originalPdf=(()=>{
     for(const page of await out.copyPages(sourceV,[0,1]))out.addPage(page);
     const [marsh,vdgsCriteria,vdgs]=out.getPages();
     const font=await out.embedFont(StandardFonts.Helvetica),bold=await out.embedFont(StandardFonts.HelveticaBold);
-    const ink=rgb(.06,.12,.22),black=rgb(.07,.07,.07);
-    let metaOverflow=false,generalOverflow=false;
-    const extra=new Map();
+    const ink=rgb(.06,.12,.22);
     const safeText=(s,f=font)=>{
       let result='';
       for(const ch of String(s??'').replace(/\r\n?/g,'\n').replace(/\t/g,' ')){
@@ -133,7 +131,7 @@ const originalPdf=(()=>{
       if(!String(value??'').trim())return false;
       const size=8.5,leading=10.4,max=Math.floor((y1-y0)/leading),lines=wrap(value,x1-x0,size);
       const over=lines.length>max;
-      const visible=over?[...lines.slice(0,Math.max(0,max-1)),'Zie bijlage voor volledige feedback.']:lines;
+      const visible=over?[...lines.slice(0,Math.max(0,max-1)),'...']:lines;
       visible.forEach((s,i)=>text(p,s,x0,y0+i*leading,size));
       return over;
     }
@@ -143,7 +141,7 @@ const originalPdf=(()=>{
     }
     function mark(p,score,xs,y,d=5){if([1,2,3].includes(score))cross(p,xs[score-1],y,d)}
     function date(s){return /^\d{4}-\d{2}-\d{2}$/.test(s||'')?s.split('-').reverse().join('-'):String(s||'')}
-    const checkMeta=(p,v,x0,y0,x1,y1,o)=>{if(one(p,v,x0,y0,x1,y1,o))metaOverflow=true};
+    const checkMeta=(p,v,x0,y0,x1,y1,o)=>one(p,v,x0,y0,x1,y1,o);
 
     function drawParaaf(p,i,x0,y0,x1,y1){
       const strokes=c.signatures?.[i];
@@ -160,15 +158,13 @@ const originalPdf=(()=>{
     checkMeta(marsh,c.assessor1,378.4,64.3,523,77.8);
     checkMeta(marsh,c.assessor2,378.4,78.2,523,91.7);
     [133,153.6,174.2,201.6,229].forEach((y,i)=>mark(marsh,c.general[i],[348.3,419,487.8],y));
-    generalOverflow=box(marsh,c.feedback,77.7,257.7,517.8,295.6);
+    box(marsh,c.feedback,77.7,257.7,517.8,295.6);
     function marshDock(m,i){
       if(!m)return;
-      const y=[465.5,602.8][i],label='Docking '+(i+1);
-      let overflow=false;
-      for(const [j,key] of ['gate','stop','type'].entries())overflow=one(marsh,m[key],151.5,y+j*27.4,218.6,y+(j+1)*27.4,{center:true,size:9})||overflow;
-      overflow=box(marsh,m.feedback,224.2,y+14,517.8,y+81)||overflow;
+      const y=[465.5,602.8][i];
+      for(const [j,key] of ['gate','stop','type'].entries())one(marsh,m[key],151.5,y+j*27.4,218.6,y+(j+1)*27.4,{center:true,size:9});
+      box(marsh,m.feedback,224.2,y+14,517.8,y+81);
       mark(marsh,m.score,[185,330.5,481.4],y+95.5);
-      if(overflow||m.registration||m.airline||m.photo)extra.set(label,{m,optional:false});
     }
     marshDock(c.marsh[0],0);marshDock(c.marsh[1],1);
     one(marsh,r.marsh.total,122.5,749.4,162.5,786.1,{center:true,size:12,f:bold});
@@ -180,54 +176,29 @@ const originalPdf=(()=>{
     // The original company cell is deliberately left blank.
     const top=[76.1,187.7,289.3,390.7],markY=[159.2,265.8,367.4,473.2],bottom=[173.3,274.9,376.3,486.7];
     systems.forEach((k,i)=>{
-      const m=c.vdgs[k];if(!m)return;let overflow=false;
-      for(const [j,key] of ['gate','stop','type'].entries())overflow=one(vdgs,m[key],150.9,top[i]+j*13.9,312.8,top[i]+(j+1)*13.9,{center:true,size:9})||overflow;
-      overflow=box(vdgs,m.feedback,319,top[i]+13.7,782.5,bottom[i]-2)||overflow;
+      const m=c.vdgs[k];if(!m)return;
+      for(const [j,key] of ['gate','stop','type'].entries())one(vdgs,m[key],150.9,top[i]+j*13.9,312.8,top[i]+(j+1)*13.9,{center:true,size:9});
+      box(vdgs,m.feedback,319,top[i]+13.7,782.5,bottom[i]-2);
       mark(vdgs,m.score,[112,193,274],markY[i]);
-      if(overflow||m.registration||m.airline||m.photo)extra.set(systemLabel(k),{m,optional:false});
     });
     one(vdgs,r.vdgs.total,114.4,507.6,168.9,547.9,{center:true,size:12,f:bold});
     if(c.finalizedAt&&r.vdgs.complete)cross(vdgs,r.vdgs.pass?194.8:245.5,540.2,3.8);
     [[366.2,465.1],[529.9,620.5],[695.6,787.7]].forEach(([x0,x1],i)=>drawParaaf(vdgs,i,x0,507.6,x1,547.9));
-    c.marsh.slice(2).forEach((m,i)=>{if(m)extra.set('Docking '+(i+3)+' (optioneel)',{m,optional:true})});
-    // Append extra data separately so none of the original pages are resized, redrawn or covered.
-    if(metaOverflow||generalOverflow||extra.size||!c.finalizedAt){
-      let page,y;
-      function newAppendix(){page=out.addPage([595.32,841.92]);y=42;text(page,'Bijlage - aanvullende gegevens',42,y,18,bold,black);y+=29;text(page,c.finalizedAt?'Assessor App | Aanvulling op oorspronkelijke formulieren':'Assessor App | CONCEPT - niet afgerond',42,y,10,bold,black);y+=24;}
-      function room(h){if(y+h>795)newAppendix()}
-      function paragraph(value,{size=10,f=font,gap=5}={}){for(const l of wrap(value,510,size,f)){room(size+4);text(page,l,42,y,size,f,black);y+=size+4}y+=gap}
-      newAppendix();
-      paragraph('Kandidaat: '+(c.candidate||'-')+' | Datum: '+(date(c.date)||'-'));
-      paragraph('Assessor 1: '+(c.assessor1||'-')+' | Assessor 2: '+(c.assessor2||'-'));
-      if(c.initials.some(Boolean))paragraph('Getypte parafen: '+c.initials.map(v=>v||'-').join(' / '));
-      if(generalOverflow){room(36);paragraph('Algemene feedback',{size:12,f:bold});paragraph(c.feedback)}
-      for(const [label,{m,optional}] of extra){
-        room(75);paragraph(label,{size:13,f:bold});
-        paragraph('VOP: '+(m.gate||'-')+' | Stopstreep: '+(m.stop||'-')+' | Vliegtuigtype: '+(m.type||'-'));
-        if(m.registration||m.airline)paragraph('Registratie: '+(m.registration||'-')+' | Maatschappij: '+(m.airline||'-'));
-        paragraph('Beoordeling: '+([1,2,3].includes(m.score)?['','1 - Onvoldoende','2 - Voldoende','3 - Goed'][m.score]:'Niet beoordeeld')+(optional?' (telt niet mee voor de eindscore)':''));
-        if(m.feedback)paragraph('Feedback: '+m.feedback);
-        if(m.photo){
-          try{const im=await out.embedJpg(m.photo),s=Math.min(1,510/im.width,240/im.height);room(im.height*s+12);page.drawImage(im,{x:42,y:page.getHeight()-y-im.height*s,width:im.width*s,height:im.height*s});y+=im.height*s+12}
-          catch{paragraph('Foto kon niet worden opgenomen in dit PDF-bestand.')}
-        }
-        y+=8;
-      }
-    }
+    // Only the three original template pages are exported; additional data remains in the local record.
     out.setTitle('Assessor App - Profcheck '+(c.finalizedAt?'afgerond':'concept'));
     out.setCreator('Assessor App');return out.save();
   }
   let exporting=false;
   async function download(c,r,systems,systemLabel){
-    if(exporting)return;exporting=true;
+    if(exporting)return;if(!c.finalizedAt&&!confirm('Dit examen is nog niet afgerond. Een concept-PDF zonder bijlage exporteren?'))return;exporting=true;
     c=JSON.parse(JSON.stringify(c));r=JSON.parse(JSON.stringify(r));
     const button=document.querySelector('[data-original-pdf]');if(button){button.disabled=true;button.textContent='PDF voorbereiden…'}
     try{
       const templates=await getTemplates();
-      if(!templates.marsh||!templates.vdgs)throw Error('Importeer eerst beide oorspronkelijke PDF-sjablonen via Beheer → Originele PDF-formulieren.');
+      if(!templates.marsh||!templates.vdgs)throw Error('Importeer eerst beide oorspronkelijke PDF-sjablonen via Instellingen → Originele PDF-formulieren.');
       const bytes=await build(templates,c,r,systems,systemLabel);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');
-      a.href=url;a.download='Assessor-profcheck-'+(c.date||'concept')+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      a.href=url;a.download='Assessor-profcheck-'+(c.date||'datum-onbekend')+(c.finalizedAt?'':'-concept')+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(e){alert(e.message||'PDF-export mislukt.')}
     finally{exporting=false;const b=document.querySelector('[data-original-pdf]');if(b){b.disabled=false;b.textContent='Originele PDF exporteren'}}
   }
