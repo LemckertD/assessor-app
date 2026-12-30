@@ -1,7 +1,7 @@
 
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const APP_VERSION='0.2.36',STORAGE='assessor-profchecks-v1';
+const APP_VERSION='0.2.37',STORAGE='assessor-profchecks-v1';
 const SYSTEMS=['t23','t24','agnis','hw'];
 const MIN_MARSH_DOCKINGS=2,MAX_MARSH_DOCKINGS=100;
 const dockingLabel=i=>'Docking '+(Number(i)+1)+(Number(i)>=MIN_MARSH_DOCKINGS?' (optioneel)':'');
@@ -262,7 +262,7 @@ function caseRow(c){const r=scores(c),n=r.marsh.count+r.vdgs.count;return `<butt
 function home(){const open=db.cases.filter(c=>!c.finalizedAt).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt)),latest=db.cases.filter(c=>c.finalizedAt).sort((a,b)=>b.finalizedAt.localeCompare(a.finalizedAt))[0];return `${banner()}<div class="homewelcome"><div class="welcometext"><strong>${db.settings.assessor?'Welkom, '+esc(db.settings.assessor):'Welkom assessor'}</strong></div></div><button class="primary quickbanner" data-new>${paddles()}<strong>Start Examen</strong><span class="assessor-chevron">›</span></button><section><h2>Lopende examens</h2>${open.map(caseRow).join('')||'<p class="muted">Geen lopende examens.</p>'}</section>${latest?`<section><h2>Laatst afgeronde examen</h2><button class="recentrow case-row" data-open="${esc(latest.id)}"><span class="case-content"><b>${esc(latest.candidate||'Naam nog niet ingevuld')}</b><small>Profcheck · ${esc(latest.date)}</small><small>Bekijken, bewerken of exporteren</small></span><span class="assessor-pill ${scores(latest).pass?'passed':'failed'}">${overall(latest)}</span><span class="assessor-chevron">›</span></button></section>`:''}`}
 
 const DOC_SECTIONS={vdgs:'VDGS-systemen',frequencies:'Frequentielijst',instructions:'Werkinstructies'};
-let docSection='',docSearch='',docSystem='',docReturn=null,docURLs=[],docLoad=0;
+let docSection='',docSearch='',docSystem='',docReturn=null,docURLs=[],docLoad=0,docSelected='',docReadFiles=[],docPDFLoading=null,docPDF=null,docRenderTask=null,docPageNumber=1,docRenderGeneration=0;
 function docIcon(k){
  const paths={book:'M2 4h5a5 5 0 0 1 5 5v12a5 5 0 0 0-5-5H2z M22 4h-5a5 5 0 0 0-5 5v12a5 5 0 0 1 5-5h5z',vdgs:'M3 4h18v13H3z M8 21h8 M12 17v4',frequencies:'M4 9h16v12H4z M5 9l13-6 M8 13h8 M8 17h1 M12 17h4',instructions:'M8 3h8v4H8z M8 5H5v16h14V5h-3 M8 11h8 M8 15h8 M8 18h5'};
  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[k]+'"/></svg>';
@@ -275,9 +275,9 @@ function documentationPage(){
  if(!docSection)return resume+'<section><h2>Documentatie</h2><div class="doc-menu">'+Object.entries(DOC_SECTIONS).map(([k,label])=>'<button class="doc-card" data-doc-section="'+k+'">'+docIcon(k)+'<strong>'+esc(label)+'</strong><span aria-hidden="true">›</span></button>').join('')+'</div></section>';
  const back=resume+'<button class="assessor-back" data-doc-section="home">← Documentatie</button>';
  if(docSection==='vdgs')return back+'<section><h2>VDGS-systemen</h2><p id="vdgsSyncStatus" role="status">'+esc(vdgsSync.info())+'</p><button class="wide" data-sync>Database synchroniseren</button><label>VOP zoeken<input id="docSearch" type="search" placeholder="Bijv. F7" value="'+esc(docSearch)+'" autocomplete="off"></label><label>Systeem<select id="docSystem"><option value="">Alle systemen</option>'+Object.entries(vdgsTypes).map(([k,v])=>'<option value="'+k+'" '+(docSystem===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><div id="vdgsList" aria-live="polite">'+vdgsList(docSearch,docSystem)+'</div><p class="muted">Controleer de actualiteit bij operationeel gebruik.</p></section>';
- return back+'<section><h2>'+esc(DOC_SECTIONS[docSection])+'</h2><p class="muted">Voeg een goedgekeurde PDF toe. Bestanden blijven uitsluitend op dit apparaat; ze worden niet gepubliceerd of gesynchroniseerd.</p><label>PDF toevoegen<input id="docFile" type="file" accept=".pdf,application/pdf" multiple></label><p id="docStatus" class="muted" role="status"></p><div id="docFiles">Documenten laden…</div><p class="muted">Controleer de geldigheid van de documenten. Bewaar zelf de originele bestanden; deze vallen buiten de examenback-up.</p></section>';
+ return back+'<section class="doc-reader"><h2>'+esc(DOC_SECTIONS[docSection])+'</h2><div id="docFiles">Document laden…</div></section>';
 }
-function clearDocURLs(){docLoad++;for(const url of docURLs)URL.revokeObjectURL(url);docURLs=[]}
+function clearDocURLs(){docLoad++;docRenderGeneration++;docRenderTask?.cancel();docRenderTask=null;docPDF=null;if(docPDFLoading){docPDFLoading.destroy().catch(()=>{});docPDFLoading=null}for(const url of docURLs)URL.revokeObjectURL(url);docURLs=[]}
 function openDocDB(){return new Promise((resolve,reject)=>{
  const req=indexedDB.open('assessor-documentatie-v1',1);
  req.onupgradeneeded=()=>req.result.createObjectStore('pdfs',{keyPath:'id'});
@@ -291,20 +291,74 @@ async function docTransaction(mode,action){
   tx.oncomplete=()=>resolve(req.result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Opslag geannuleerd.'));
  })}finally{storage.close()}
 }
+
+const DOC_FILE_CATEGORIES=['frequencies','instructions'];
+const docsSorted=(files,category)=>files.filter(f=>f.category===category).sort((a,b)=>a.name.localeCompare(b.name,'nl')||b.addedAt-a.addedAt);
+function documentManagementHTML(){
+ return '<section><h2>Documenten beheren</h2><p class="muted">PDF’s blijven op dit apparaat. Bewaar de originele bestanden; ze vallen buiten de examenback-up.</p>'+DOC_FILE_CATEGORIES.map(k=>'<details class="doc-management"><summary>'+esc(DOC_SECTIONS[k])+'</summary><label>PDF toevoegen<input type="file" data-doc-upload="'+k+'" accept=".pdf,application/pdf" multiple></label><p id="docStatus-'+k+'" class="muted" role="status"></p><div id="docManage-'+k+'">Documenten laden…</div></details>').join('')+'</section>';
+}
+async function loadDocManagement(){
+ const holders=DOC_FILE_CATEGORIES.map(k=>[k,$('#docManage-'+k)]).filter(([,h])=>h);
+ if(!holders.length)return;
+ try{
+  const files=await docTransaction('readonly',s=>s.getAll());
+  for(const [category,holder] of holders){
+   if(!holder.isConnected)continue;
+   const list=docsSorted(files,category);
+   holder.innerHTML=list.length?list.map(f=>'<div class="doc-file"><strong>'+esc(f.name)+'</strong><small>Toegevoegd: '+esc(new Date(f.addedAt).toLocaleDateString('nl-NL'))+'</small><button type="button" class="doc-remove" data-doc-remove="'+esc(f.id)+'" data-doc-category="'+category+'">Verwijderen</button></div>').join(''):'<p class="muted">Nog geen documenten toegevoegd.</p>';
+  }
+ }catch{for(const [,holder] of holders)if(holder.isConnected)holder.textContent='Lokale documentopslag is niet beschikbaar.'}
+}
 async function loadDocFiles(){
  const holder=$('#docFiles');if(!holder)return;
  clearDocURLs();const token=docLoad,category=docSection;
  try{
-  const files=(await docTransaction('readonly',s=>s.getAll())).filter(f=>f.category===category).sort((a,b)=>a.name.localeCompare(b.name,'nl'));
+  const files=docsSorted(await docTransaction('readonly',s=>s.getAll()),category);
   if(token!==docLoad||!holder.isConnected)return;
-  holder.innerHTML=files.length?files.map(f=>{
-   const url=URL.createObjectURL(f.blob);docURLs.push(url);
-   return '<div class="doc-file"><strong>'+esc(f.name)+'</strong><small>Toegevoegd: '+esc(new Date(f.addedAt).toLocaleDateString('nl-NL'))+'</small><div class="doc-file-actions"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Openen</a><a href="'+esc(url)+'" download="'+esc(f.name)+'">Downloaden</a><button type="button" data-doc-remove="'+esc(f.id)+'">Verwijderen</button></div></div>';
-  }).join(''):'<p class="muted">Nog geen documenten toegevoegd.</p>';
+  docReadFiles=files;
+  if(!files.length){holder.innerHTML='<p class="muted">Nog geen document toegevoegd.</p><button class="wide" data-page="Beheer">Document toevoegen via Instellingen</button>';return}
+  showDocFile(files.find(f=>f.id===docSelected)?.id||files[0].id);
  }catch{if(token===docLoad&&holder.isConnected)holder.textContent='Lokale documentopslag is niet beschikbaar.'}
 }
+async function showDocFile(id){
+ const holder=$('#docFiles'),file=docReadFiles.find(f=>f.id===id);
+ if(!holder||!file)return;
+ clearDocURLs();docSelected=id;docPageNumber=1;
+ const token=docLoad,url=URL.createObjectURL(file.blob);docURLs.push(url);
+ const select=docReadFiles.length>1?'<label>Document<select id="docSelect">'+docReadFiles.map(f=>'<option value="'+esc(f.id)+'" '+(f.id===id?'selected':'')+'>'+esc(f.name)+'</option>').join('')+'</select></label>':'';
+ holder.innerHTML=select+'<div class="doc-preview-tools"><p id="docPreviewStatus" role="status">PDF laden…</p><a class="doc-open" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open PDF</a></div><div class="doc-canvas-wrap" id="docCanvasWrap" hidden><canvas id="docCanvas" aria-label="'+esc(file.name)+'"></canvas></div><div id="docPageControls" class="doc-page-controls" hidden><button type="button" data-doc-page="-1" aria-label="Vorige pagina">‹</button><span id="docPageIndicator"></span><button type="button" data-doc-page="1" aria-label="Volgende pagina">›</button></div>';
+ try{
+  const pdfjs=await import('./pdfjs/pdf.min.mjs');
+  if(token!==docLoad||!holder.isConnected)return;
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('./pdfjs/pdf.worker.min.mjs',location.href).href;
+  const bytes=new Uint8Array(await file.blob.arrayBuffer());
+  if(token!==docLoad||!holder.isConnected)return;
+  const loading=pdfjs.getDocument({data:bytes,useWasm:false,isEvalSupported:false,enableXfa:false,useSystemFonts:true});
+  docPDFLoading=loading;
+  const pdf=await loading.promise;
+  if(token!==docLoad||!holder.isConnected)return;
+  docPDF=pdf;await paintDocPage();
+ }catch{if(token===docLoad&&holder.isConnected){$('#docPreviewStatus').textContent='Voorbeeld niet beschikbaar. Open het originele PDF-bestand.';$('#docCanvasWrap').hidden=true}}
+}
+async function paintDocPage(){
+ if(!docPDF||!$('#docCanvas'))return;
+ const token=docLoad,generation=++docRenderGeneration,pdf=docPDF,number=docPageNumber,status=$('#docPreviewStatus'),wrap=$('#docCanvasWrap'),canvas=$('#docCanvas'),controls=$('#docPageControls');
+ docRenderTask?.cancel();docRenderTask=null;
+ if(status)status.textContent='Pagina laden…';
+ try{
+  const p=await pdf.getPage(number);if(token!==docLoad||generation!==docRenderGeneration||!canvas.isConnected)return;
+  const size=p.getViewport({scale:1}),scale=Math.min(3,3000/Math.max(size.width,size.height)),viewport=p.getViewport({scale});
+  canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+  const task=p.render({canvasContext:canvas.getContext('2d'),viewport});docRenderTask=task;
+  await task.promise;if(token!==docLoad||generation!==docRenderGeneration||!canvas.isConnected)return;
+  docRenderTask=null;wrap.hidden=false;status.textContent='';status.hidden=true;
+  controls.hidden=pdf.numPages<=1;$('#docPageIndicator').textContent=number+' / '+pdf.numPages;
+  controls.querySelector('[data-doc-page="-1"]').disabled=number<=1;controls.querySelector('[data-doc-page="1"]').disabled=number>=pdf.numPages;
+ }catch{if(token===docLoad&&generation===docRenderGeneration&&canvas.isConnected){status.hidden=false;status.textContent='Pagina kon niet worden weergegeven. Open de originele PDF.';wrap.hidden=true}}
+}
+function changeDocPage(delta){if(!docPDF||docRenderTask)return;const next=docPageNumber+delta;if(next>=1&&next<=docPDF.numPages){docPageNumber=next;paintDocPage()}}
 async function addDocFiles(input){
- const category=docSection,status=$('#docStatus'),files=[...input.files];if(!['frequencies','instructions'].includes(category)||!files.length)return;
+ const category=input.dataset.docUpload,status=$('#docStatus-'+category),files=[...input.files];if(!DOC_FILE_CATEGORIES.includes(category)||!files.length)return;
  input.disabled=true;let done=0,failed=0;
  try{for(const file of files){
   try{
@@ -313,13 +367,14 @@ async function addDocFiles(input){
   }catch{failed++}
  }}finally{
   input.value='';input.disabled=false;
-  if(status?.isConnected){status.textContent=(done?done+' PDF-bestand(en) lokaal opgeslagen. ':'')+(failed?failed+' bestand(en) niet opgeslagen. Kies geldige PDF’s van maximaal 25 MB en controleer de vrije opslagruimte.':'');loadDocFiles()}
+  if(status?.isConnected)status.textContent=(done?done+' PDF-bestand(en) lokaal opgeslagen. ':'')+(failed?failed+' bestand(en) niet opgeslagen. Kies geldige PDF’s van maximaal 25 MB en controleer de vrije opslagruimte.':'');
+  if(page==='Beheer')loadDocManagement();else if(page==='Documentation'&&docSection===category)loadDocFiles();
  }
 }
-async function removeDocFile(id){
- if(!confirm('Dit document van dit apparaat verwijderen?'))return;
- const status=$('#docStatus');
- try{await docTransaction('readwrite',s=>s.delete(id));if(status?.isConnected){status.textContent='Document verwijderd.';loadDocFiles()}}
+async function removeDocFile(id,category){
+ if(!DOC_FILE_CATEGORIES.includes(category)||!confirm('Dit document van dit apparaat verwijderen?'))return;
+ const status=$('#docStatus-'+category);
+ try{await docTransaction('readwrite',s=>s.delete(id));if(status?.isConnected)status.textContent='Document verwijderd.';if(page==='Beheer')loadDocManagement();else if(page==='Documentation'&&docSection===category)loadDocFiles()}
  catch{if(status?.isConnected)status.textContent='Verwijderen is niet gelukt.'}
 }
 function resumeDocumentedExam(){
@@ -371,16 +426,17 @@ function removeOptionalDocking(c,slot){if(!c||c.finalizedAt||!Number.isInteger(s
 function commitDraft(f){const c=current();if(!c?.draft||c.finalizedAt)return;readDraft(f);let d=c.draft,m={...d.move,gate:vdgsGate(d.move.gate),stop:d.move.stop.trim(),type:d.move.type.trim(),registration:formatRegistration(d.move.registration),airline:canonicalAirline(d.move.airline)};const err=x=>{$('#formError').textContent=x};if(!vdgsValidGate(m.gate)||!m.stop||!m.type||!m.score)return err('Vul VOP, stopstreep, vliegtuigtype en beoordeling in.');if(d.kind==='vdgs'){const sys=systemForDraft(c);if(!SYSTEMS.includes(sys))return err('Deze VOP heeft geen bekend verplicht VDGS-systeem.');if(d.slot&&sys!==d.slot)return err('Kies een VOP die bij dit systeem hoort.');if(!d.slot&&c.vdgs[sys])return err('Dit systeem is al beoordeeld. Bewerk de bestaande beoordeling vanuit het VDGS-overzicht.');const old=d.slot&&c.vdgs[d.slot];m.system=sys;m.databaseVersion=old&&old.gate===m.gate?old.databaseVersion:vdgsSync.snapshot()?.version||0;c.vdgs[sys]=m}else{m.system='';m.databaseVersion=0;c.marsh[d.slot]=m}clearActiveDraft(c);save(c);moduleView='overview';render();window.scrollTo(0,0)}
 function vdgsList(query='',system=''){const m=vdgsMap(),q=vdgsGate(query);return Object.keys(vdgsTypes).filter(k=>!system||system===k).map(k=>{const a=Object.keys(m).filter(g=>m[g]===k&&g.includes(q)).sort((a,b)=>a.localeCompare(b,'nl',{numeric:true}));return a.length?`<p class="doc-vdgs-group"><b style="color:${vdgsColors[k]}">${esc(vdgsLabel(k))} · ${a.length}</b><br><span>${esc(a.join(', '))}</span></p>`:''}).join('')||'<p class="muted">Geen VOP gevonden.</p>'}
 function finishedExportHTML(){const cases=db.cases.filter(c=>c.finalizedAt).sort((a,b)=>b.date.localeCompare(a.date));return cases.length?`<details><summary>Afgerond examen exporteren</summary><label>Examen<select id="finishedExport"><option value="">Selecteer examen</option>${cases.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.date+' · '+(c.candidate||'Naam niet ingevuld'))+'</option>').join('')}</select></label><button class="wide" data-export-finished>Originele PDF exporteren</button><button class="wide" data-print-finished>Afdrukken (overzicht)</button></details>`:''}
-function settings(){return `<section><h2>Software-updates</h2><p>Geïnstalleerde versie: <b>v${APP_VERSION}</b></p><label><input type="checkbox" id="amhAuto" style="width:auto" checked> Automatisch controleren</label><p id="amhStatus" aria-live="polite"></p><div class="actions"><button id="amhCheck" type="button">Controleren op updates</button><button id="amhApply" type="button" hidden>Nu bijwerken</button></div></section>${originalPdf.settingsHTML()}${themeSettings()}<section><h2>Personalisatie</h2><button class="wide" data-page="Banner">Banner maken / bijsnijden</button><label>Naam assessor<input id="assessorSetting" value="${esc(db.settings.assessor)}" maxlength="200"></label><button data-save-settings>Opslaan</button></section><section><h2>VDGS-systemen</h2><p id="vdgsSyncStatus" aria-live="polite">${esc(vdgsSync.info())}</p><div class="actions"><button data-sync>Database synchroniseren</button><a href="${esc(vdgsSync.editUrl)}" target="_blank" rel="noopener noreferrer">Centrale lijst wijzigen (GitHub)</a></div></section><section><h2>Back-up</h2>${finishedExportHTML()}<p>Gegevens staan uitsluitend in de lokale browseropslag. Exporteer testgegevens regelmatig.</p><button data-export>JSON-back-up exporteren</button><label>Assessor-back-up herstellen<input id="importBackup" type="file" accept=".json,application/json"></label><p class="muted">Herstel vervangt bestaande profchecks; gebruik geen Marshalling Logbook-back-up.</p></section><section><h2>Gegevens en privacy</h2><p>Testversie: gebruik fictieve kandidaten. Niet beveiligd voor officiële persoonsgegevens. De optionele vliegtuigregistratie kan bij ontbrekende gegevens naar ADSBDB worden gestuurd. Raadpleeg de bronvermeldingen.</p><a href="DATABASE-BRON.txt" target="_blank" rel="noopener">Databronnen</a></section>`}
+function settings(){return `<section><h2>Software-updates</h2><p>Geïnstalleerde versie: <b>v${APP_VERSION}</b></p><label><input type="checkbox" id="amhAuto" style="width:auto" checked> Automatisch controleren</label><p id="amhStatus" aria-live="polite"></p><div class="actions"><button id="amhCheck" type="button">Controleren op updates</button><button id="amhApply" type="button" hidden>Nu bijwerken</button></div></section>${originalPdf.settingsHTML()}${themeSettings()}<section><h2>Personalisatie</h2><button class="wide" data-page="Banner">Banner maken / bijsnijden</button><label>Naam assessor<input id="assessorSetting" value="${esc(db.settings.assessor)}" maxlength="200"></label><button data-save-settings>Opslaan</button></section><section><h2>VDGS-systemen</h2><p id="vdgsSyncStatus" aria-live="polite">${esc(vdgsSync.info())}</p><div class="actions"><button data-sync>Database synchroniseren</button><a href="${esc(vdgsSync.editUrl)}" target="_blank" rel="noopener noreferrer">Centrale lijst wijzigen (GitHub)</a></div></section>${documentManagementHTML()}<section><h2>Back-up</h2>${finishedExportHTML()}<p>Gegevens staan uitsluitend in de lokale browseropslag. Exporteer testgegevens regelmatig.</p><button data-export>JSON-back-up exporteren</button><label>Assessor-back-up herstellen<input id="importBackup" type="file" accept=".json,application/json"></label><p class="muted">Herstel vervangt bestaande profchecks; gebruik geen Marshalling Logbook-back-up.</p></section><section><h2>Gegevens en privacy</h2><p>Testversie: gebruik fictieve kandidaten. Niet beveiligd voor officiële persoonsgegevens. De optionele vliegtuigregistratie kan bij ontbrekende gegevens naar ADSBDB worden gestuurd. Raadpleeg de bronvermeldingen.</p><a href="DATABASE-BRON.txt" target="_blank" rel="noopener">Databronnen</a></section>`}
 function render(){
+ clearDocURLs();
  const nav=[['Home','Start','Home'],['Documentation','Documentatie','Documentation'],['Beheer','Instellingen','Beheer']];
  $('#nav').innerHTML=nav.map(([p,t,i])=>`<button data-page="${p}" class="${page===p||((page==='Case'||page==='Exams')&&p==='Home'||page==='Banner'&&p==='Beheer')?'active':''}" ${page===p?'aria-current="page"':''}>${p==='Documentation'?docIcon('book'):navIcon(i)}${t}</button>`).join('');
  let html;const c=current();
  if(page==='Case'&&c){html=moduleView==='general'?generalPage(c):moduleView==='marsh'?marshPage(c):moduleView==='vdgs'?vdgsPage(c):moduleView==='editor'&&c.draft?editor(c):overview(c)}
  else if(page==='Documentation')html=documentationPage();else if(page==='Exams')html=listPage();else if(page==='Beheer')html=settings();else if(page==='Banner')html=bannerEditor();else {page='Home';html=home()}
- $('#view').innerHTML=`<p id="storageError" class="assessor-error" ${storageError?'':'hidden'}>${esc(storageError)}</p>${notice?`<p class="toast">${esc(notice)}</p>`:''}${html}`;notice='';if(page==='Documentation'&&$('#docFiles'))loadDocFiles();if(page==='Beheer')originalPdf.refreshSettings();if(page==='Banner')initBannerEditor();if(page==='Case'&&moduleView==='editor'){const f=$('#parking');if(f)f.dataset.lastLookup=regKey(f.elements.registration.value);paintEditor()}
+ $('#view').innerHTML=`<p id="storageError" class="assessor-error" ${storageError?'':'hidden'}>${esc(storageError)}</p>${notice?`<p class="toast">${esc(notice)}</p>`:''}${html}`;notice='';if(page==='Documentation'&&$('#docFiles'))loadDocFiles();if(page==='Beheer'){originalPdf.refreshSettings();loadDocManagement()}if(page==='Banner')initBannerEditor();if(page==='Case'&&moduleView==='editor'){const f=$('#parking');if(f)f.dataset.lastLookup=regKey(f.elements.registration.value);paintEditor()}
 }
-function go(p){if(p==='Docking'){openExamPicker();return}if(p==='Documentation'&&page!=='Documentation'){if(page==='Case'&&current()){const f=$('#parking');if(f)readDraft(f);docReturn={id:activeId,module:moduleView,scroll:window.scrollY}}else docReturn=null;docSection='';docSearch='';docSystem=''}else if(page==='Documentation'&&p!=='Documentation'){clearDocURLs();docReturn=null}if(p==='Banner')bannerDraft={...savedBanner};else if(page==='Banner')bannerDraft=null;page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
+function go(p){if(p==='Docking'){openExamPicker();return}if(p==='Documentation'&&page!=='Documentation'){if(page==='Case'&&current()){const f=$('#parking');if(f)readDraft(f);docReturn={id:activeId,module:moduleView,scroll:window.scrollY}}else docReturn=null;docSection='';docSearch='';docSystem='';docSelected=''}else if(page==='Documentation'&&p!=='Documentation'){clearDocURLs();docReturn=null}if(p==='Banner')bannerDraft={...savedBanner};else if(page==='Banner')bannerDraft=null;page=p;filter='';resultFilter='all';render();window.scrollTo(0,0)}
 function openExamPicker(){
  if(storageBlocked){alert(storageError);return}
  let dialog=$('#examPicker');
@@ -403,7 +459,7 @@ function finalize(c){if(!c||c.finalizedAt)return;if(c.draft)return alert('Rond e
 function exportDB(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...db,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}));a.download='assessor-app-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function printCase(c){const r=scores(c);const row=(l,m)=>`<tr><td>${esc(l)}</td><td>${esc(m?.gate||'')}</td><td>${esc(m?.stop||'')}</td><td>${esc(m?.type||'')}</td><td>${esc(m?.registration||'')} ${esc(m?.airline||'')}</td><td>${m?.score||'—'}</td><td>${esc(m?.feedback||'')}</td></tr>`;const table=rows=>`<table><thead><tr><th>Onderdeel</th><th>VOP</th><th>Stopstreep</th><th>Type</th><th>Registratie / maatschappij</th><th>Score</th><th>Feedback</th></tr></thead><tbody>${rows}</tbody></table>`;const meta=`<p>Kandidaat: ${esc(c.candidate)} · Datum: ${esc(c.date)}</p><p>Assessor 1: ${esc(c.assessor1)} · Assessor 2: ${esc(c.assessor2)}</p>`;const initials=signaturePrint(c);const area=document.createElement('div');area.id='printArea';area.innerHTML=`<section><h1>Checklist profcheck marshallen</h1>${meta}<p>Testexport · ${c.finalizedAt?'Afgerond':'Concept'} · gebaseerd op Dec ’22</p><table><thead><tr><th>Algemene criteria</th><th>Score</th></tr></thead><tbody>${GENERAL.map((x,i)=>`<tr><td>${esc(x)}</td><td>${c.general[i]||'—'}</td></tr>`).join('')}</tbody></table><p>Feedback: ${esc(c.feedback)}</p>${table(c.marsh.map((m,i)=>row(dockingLabel(i),m)).join(''))}${c.marsh.length>MIN_MARSH_DOCKINGS?'<p>Optionele dockings zijn extra beoordelingen en tellen niet mee voor de eindscore.</p>':''}<p><b>Totaal: ${r.marsh.total}/21 · ${resultLabel(r.marsh)} · norm >12</b></p>${initials}</section><section><h1>Checklist profcheck VDGS</h1>${meta}<p>Testexport · ${c.finalizedAt?'Afgerond':'Concept'} · gebaseerd op Dec ’22, pagina 2</p>${table(SYSTEMS.map(k=>row(vdgsLabel(k),c.vdgs[k])).join(''))}<p><b>Totaal: ${r.vdgs.total}/12 · ${resultLabel(r.vdgs)} · minimaal 7</b></p>${initials}</section>`;$('#printArea')?.remove();document.body.append(area);window.print()}
 document.addEventListener('click',e=>{const b=e.target.closest('button')||e.target.closest('[data-vdgs-card]');if(!b)return;const d=b.dataset,c=current();
- if('docResume'in d){resumeDocumentedExam();return}if('docSection'in d&&page==='Documentation'){clearDocURLs();docSection=Object.hasOwn(DOC_SECTIONS,d.docSection)?d.docSection:'';render();window.scrollTo(0,0);return}if(d.docRemove&&page==='Documentation'){removeDocFile(d.docRemove);return}
+ if('docResume'in d){resumeDocumentedExam();return}if('docSection'in d&&page==='Documentation'){clearDocURLs();docSection=Object.hasOwn(DOC_SECTIONS,d.docSection)?d.docSection:'';docSelected='';render();window.scrollTo(0,0);return}if(d.docRemove&&page==='Beheer'){removeDocFile(d.docRemove,d.docCategory);return}if(d.docPage&&page==='Documentation'){changeDocPage(Number(d.docPage));return}
  if('signature'in d&&c){openSignature(c,Number(d.signature));return}
  if('clearSignature'in d&&c&&!c.finalizedAt){const i=Number(d.clearSignature);if(Number.isInteger(i)&&i>=0&&i<3&&confirm('Paraaf van '+SIGN_ROLES[i]+' wissen?')){if(storeSignature(c,i,null))render();else alert(storageError||'Paraaf niet verwijderd.')}return}
  if(d.examType){chooseExamType(d.examType);return}if(d.page){go(d.page);return}if('new'in d){openExamPicker();return}if(d.open){activeId=d.open;page='Case';moduleView='overview';render();window.scrollTo(0,0);return}
@@ -427,11 +483,11 @@ document.addEventListener('input',e=>{const t=e.target,c=current();
  if(t.id==='caseSearch'){filter=t.value;$('#caseList').innerHTML=caseList();return}
  if(c&&!c.finalizedAt){if(t.dataset.meta){if(t.dataset.meta==='date'&&t.value&&!dateOK(t.value))return;c[t.dataset.meta]=t.value;save(c);return}if('initial'in t.dataset){c.initials[Number(t.dataset.initial)]=t.value;save(c);return}if('generalFeedback'in t.dataset){c.feedback=t.value;save(c);return}if(t.form?.id==='parking'){const f=t.form;if(t.name==='registration'){const k=regKey(t.value),previous=f.dataset.enteredRegistration??f.dataset.lastLookup??'';if(previous&&previous!==k){if(f.dataset.typeFromRegistration==='1'||f.dataset.lastLookup===previous)f.elements.type.value='';if(f.dataset.airlineFromRegistration==='1'||f.dataset.lastLookup===previous)f.elements.airline.value='';}f.dataset.enteredRegistration=k;clearTimeout(lookupTimer);lookupTimer=setTimeout(()=>recognition(f),300)}else if(t.name==='type'||t.name==='airline'){f.dataset[t.name+'FromRegistration']='0';}readDraft(f);return}}
 });
-document.addEventListener('change',async e=>{const t=e.target;if(t.id==='docFile'){await addDocFiles(t);return}if(t.id==='docSystem'){docSystem=t.value;$('#vdgsList').innerHTML=vdgsList(docSearch,docSystem);return}if(t.id==='resultFilter'){resultFilter=t.value;$('#caseList').innerHTML=caseList()}if(t.id==='importBackup'&&t.files[0]){try{const next=validateDB(JSON.parse(await t.files[0].text()));if(!confirm('Alle huidige profchecks vervangen door deze Assessor App-back-up ('+next.cases.length+' profchecks)?'))return;const old=db;db=next;if(!persist()){db=old;throw Error(storageError)}notice='Back-up hersteld.';render()}catch(e){alert(e.message||'Back-up niet geldig.')}finally{t.value=''}}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.docUpload&&page==='Beheer'){await addDocFiles(t);return}if(t.id==='docSelect'){showDocFile(t.value);return}if(t.id==='docSystem'){docSystem=t.value;$('#vdgsList').innerHTML=vdgsList(docSearch,docSystem);return}if(t.id==='resultFilter'){resultFilter=t.value;$('#caseList').innerHTML=caseList()}if(t.id==='importBackup'&&t.files[0]){try{const next=validateDB(JSON.parse(await t.files[0].text()));if(!confirm('Alle huidige profchecks vervangen door deze Assessor App-back-up ('+next.cases.length+' profchecks)?'))return;const old=db;db=next;if(!persist()){db=old;throw Error(storageError)}notice='Back-up hersteld.';render()}catch(e){alert(e.message||'Back-up niet geldig.')}finally{t.value=''}}});
 document.addEventListener('focusout',e=>{if(e.target.form?.id==='parking'&&e.target.name==='registration'){clearTimeout(lookupTimer);e.target.value=formatRegistration(e.target.value);recognition(e.target.form);readDraft(e.target.form)}});
 document.addEventListener('submit',e=>{if(e.target.id==='parking'){e.preventDefault();commitDraft(e.target)}});
 document.addEventListener('assessor-aircraft-filled',e=>{if(e.target=== $('#parking'))readDraft(e.target)});
 document.addEventListener('vdgs-sync',()=>{const el=$('#vdgsSyncStatus');if(el)el.textContent=vdgsSync.info();const list=$('#vdgsList');if(list)list.innerHTML=vdgsList(docSearch,docSystem);paintEditor()});
 window.addEventListener('afterprint',()=>$('#printArea')?.remove());
-document.addEventListener('aircraft-reference-sync',()=>{if($('#parking'))paintEditor();else if(page!=='Documentation')render()});
+document.addEventListener('aircraft-reference-sync',()=>{if($('#parking'))paintEditor();else if(!['Documentation','Beheer'].includes(page))render()});
 render();vdgsSync.start();aircraftReference.start();

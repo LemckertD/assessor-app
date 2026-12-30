@@ -204,3 +204,17 @@ nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 .doc-file-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .doc-file-actions a,.doc-file-actions button{padding:9px 10px;min-height:44px;font-size:13px;border:1px solid var(--amh-39516c,#39516c);border-radius:8px;background:var(--amh-1a3043,#1a3043);color:var(--amh-edf4ff,#edf4ff);text-decoration:none;display:inline-flex;align-items:center}
 #nav button[data-page="Documentation"]{font-size:clamp(11px,3.8vw,13px)}
+
+/* Read-only document preview; management in Settings only. */
+.doc-reader{padding:10px}
+.doc-reader h2{margin:2px 0 8px}
+.doc-preview-tools{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:6px 0 10px}
+.doc-preview-tools p{flex:1;margin:0;font-size:12px}
+.doc-open{color:var(--amh-edf4ff,#edf4ff);text-decoration:none;padding:8px 10px;border:1px solid var(--amh-39516c,#39516c);border-radius:8px;font-size:13px}
+.doc-canvas-wrap{background:#fff;overflow:hidden;border-radius:4px;width:100%}
+.doc-canvas-wrap canvas{display:block;width:100%;height:auto;max-width:100%}
+.doc-page-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px}
+.doc-page-controls button{min-width:44px;min-height:44px}
+.doc-page-controls[hidden],.doc-canvas-wrap[hidden],#docPreviewStatus[hidden]{display:none!important}
+.doc-management{margin-top:12px}
+.doc-management .doc-remove{justify-self:start;min-height:44px;font-size:13px}
