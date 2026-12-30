@@ -218,3 +218,6 @@ nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 .doc-page-controls[hidden],.doc-canvas-wrap[hidden],#docPreviewStatus[hidden]{display:none!important}
 .doc-management{margin-top:12px}
 .doc-management .doc-remove{justify-self:start;min-height:44px;font-size:13px}
+
+/* Start Examen: same paddles badge as Registreer Docking in Marshalling Logbook. */
+.quickbanner[data-new] svg{background:#FECD02;border-radius:50%;padding:3px;box-sizing:border-box}
