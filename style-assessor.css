@@ -170,7 +170,7 @@ nav#nav{grid-template-columns:repeat(4,minmax(0,1fr))}
 #view button.assessment-add:focus-visible{outline:2px solid #ffd229;outline-offset:3px}
 
 /* Central exam overview */
-nav#nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 #nav button{font-size:13px;min-height:54px}
 .case-row{width:100%;text-align:left;margin:8px 0}
 .case-row .case-content{min-width:0;flex:1;display:grid;gap:6px;overflow-wrap:anywhere}
@@ -191,3 +191,16 @@ nav#nav{grid-template-columns:repeat(2,minmax(0,1fr))}
 .exam-item-label .draft-state{color:#f5ce60}
 .exam-module .exam-draft{margin:8px 0}
 @media(max-width:380px){.exam-item button{padding:9px 8px;font-size:12px}.exam-item-label strong{font-size:14px}.exam-intro .quick{grid-template-columns:1fr}}
+
+/* Documentatie */
+.doc-menu{display:grid;gap:10px}
+.doc-card{display:flex;align-items:center;text-align:left;gap:14px;width:100%;min-height:64px;background:var(--amh-1a3043,#1a3043);color:var(--amh-edf4ff,#edf4ff)}
+.doc-card strong{flex:1;min-width:0;overflow-wrap:anywhere}
+.doc-card svg{width:26px;height:26px;flex:none;color:var(--amh-brand-accent,#ffd229)}
+.doc-card span{font-size:24px;color:var(--amh-a8bdce,#a8bdce)}
+.doc-vdgs-group{line-height:1.55;border-top:1px solid var(--amh-39516c,#39516c);padding-top:10px;overflow-wrap:anywhere}
+.doc-vdgs-group span{font-size:14px}
+.doc-file{display:grid;gap:6px;border-top:1px solid var(--amh-39516c,#39516c);padding:12px 0;overflow-wrap:anywhere}
+.doc-file-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.doc-file-actions a,.doc-file-actions button{padding:9px 10px;min-height:44px;font-size:13px;border:1px solid var(--amh-39516c,#39516c);border-radius:8px;background:var(--amh-1a3043,#1a3043);color:var(--amh-edf4ff,#edf4ff);text-decoration:none;display:inline-flex;align-items:center}
+#nav button[data-page="Documentation"]{font-size:clamp(11px,3.8vw,13px)}
