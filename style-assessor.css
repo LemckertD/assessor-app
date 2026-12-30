@@ -221,3 +221,5 @@ nav#nav{grid-template-columns:repeat(3,minmax(0,1fr))}
 
 /* Start Examen: same paddles badge as Registreer Docking in Marshalling Logbook. */
 .quickbanner[data-new] svg{background:#FECD02;border-radius:50%;padding:3px;box-sizing:border-box}
+
+#view button.exam-delete{color:#ffb1b1;background:#432326;border:1px solid #a85858;font-weight:650;min-height:44px}

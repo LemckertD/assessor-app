@@ -74,7 +74,7 @@ const originalPdf=(()=>{
     finally{templateBusy=false;input.value='';refreshSettings(message)}
   }
   async function handleRemove(event){
-    if(!event.target.closest('#removeOriginalPdf')||templateBusy||!confirm('De twee lokale PDF-sjablonen verwijderen? Je profchecks blijven behouden.'))return;
+    if(!event.target.closest('#removeOriginalPdf')||templateBusy||!confirm('De twee lokale PDF-sjablonen verwijderen? Je examens blijven behouden.'))return;
     templateBusy=true;refreshSettings();let message='';
     try{await clearTemplates();message='Sjablonen verwijderd.'}catch(e){message=e.message||'Verwijderen mislukt.'}
     finally{templateBusy=false;refreshSettings(message)}
@@ -185,12 +185,12 @@ const originalPdf=(()=>{
     if(c.finalizedAt&&r.vdgs.complete)cross(vdgs,r.vdgs.pass?194.8:245.5,540.2,3.8);
     [[366.2,465.1],[529.9,620.5],[695.6,787.7]].forEach(([x0,x1],i)=>drawParaaf(vdgs,i,x0,507.6,x1,547.9));
     // Only the three original template pages are exported; additional data remains in the local record.
-    out.setTitle('Assessor App - Profcheck '+(c.finalizedAt?'afgerond':'concept'));
+    out.setTitle('Assessor App - '+examKind(c)+' '+(c.finalizedAt?'afgerond':'concept'));
     out.setCreator('Assessor App');return out.save();
   }
   let exporting=false;
   async function download(c,r,systems,systemLabel){
-    if(exporting)return;if(!c.finalizedAt&&!confirm('Dit examen is nog niet afgerond. Een concept-PDF zonder bijlage exporteren?'))return;exporting=true;
+    if(exporting)return;if(examKind(c)!=='Profcheck'&&!confirm('Voor '+examKind(c)+' worden dezelfde oorspronkelijke Profcheck-formulieren gebruikt. De titels en lay-out blijven ongewijzigd. PDF exporteren?'))return;if(!c.finalizedAt&&!confirm('Dit examen is nog niet afgerond. Een concept-PDF zonder bijlage exporteren?'))return;exporting=true;
     c=JSON.parse(JSON.stringify(c));r=JSON.parse(JSON.stringify(r));
     const button=document.querySelector('[data-original-pdf]');if(button){button.disabled=true;button.textContent='PDF voorbereiden…'}
     try{
@@ -198,7 +198,7 @@ const originalPdf=(()=>{
       if(!templates.marsh||!templates.vdgs)throw Error('Importeer eerst beide oorspronkelijke PDF-sjablonen via Instellingen → Originele PDF-formulieren.');
       const bytes=await build(templates,c,r,systems,systemLabel);
       const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');
-      a.href=url;a.download='Assessor-profcheck-'+(c.date||'datum-onbekend')+(c.finalizedAt?'':'-concept')+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      a.href=url;a.download='Assessor-'+examKind(c).toLowerCase()+'-'+(c.date||'datum-onbekend')+(c.finalizedAt?'':'-concept')+'.pdf';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch(e){alert(e.message||'PDF-export mislukt.')}
     finally{exporting=false;const b=document.querySelector('[data-original-pdf]');if(b){b.disabled=false;b.textContent='Originele PDF exporteren'}}
   }

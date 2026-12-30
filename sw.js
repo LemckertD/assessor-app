@@ -1,4 +1,4 @@
-const C='assessor-app-v0238';
+const C='assessor-app-v0239';
 const assets=['./index.html','./manifest.webmanifest','./assessor-icon-192.png','./assessor-icon-512.png','./style.css','./style-extra.css','./style-final.css','./vrs-data.js','./mictronics-data.js','./adsbdb.js','./vdgs-sync.js','./aircraft-reference.js','./assessor-core.js','./style-assessor.css','./app.js','./pdf-lib-local-1.js','./pdf-lib-local-2.js','./pdf-lib-local-3.js','./pdf-lib-local-4.js','./original-pdf.js','./update-ui.js','./pdfjs/pdf.min.mjs','./pdfjs/pdf.worker.min.mjs'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(assets.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});
